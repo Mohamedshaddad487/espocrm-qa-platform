@@ -34,7 +34,9 @@ test.describe('Role and User builders', { tag: '@critical' }, () => {
     const role = await createRole({
       data: { Account: { read: 'all', edit: 'all' }, Case: { read: 'all', edit: 'no' } },
     });
-    const user = await apiAs(await createUser({ rolesIds: [role.id] }));
+    const newUser = await createUser({ rolesIds: [role.id] });
+    expect(newUser.name).toMatch(/^User /);
+    const user = await apiAs(newUser);
     const description = uniqueName('Changed');
 
     const account = await createRecord('Account');

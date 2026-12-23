@@ -40,7 +40,7 @@ The order of the projects and the limit of one worker come from `playwright.conf
 |---|---|---|---|---|
 | ENV-05.1 | Happy path | For each record type, create two records with the same builder call and read them back | Both exist, with different names | Observed on 10.1.8 |
 | ENV-05.2 | Negative | Create an opportunity without a close date | The builder throws, and names the status 400 and the field | Observed on 10.1.8 |
-| ENV-05.3 | Roles | Create a role that may read and edit accounts but only read cases, and a User with it. As this User, edit an account, read a case, and edit the case. | 200 for the account and for reading the case. 403 for editing the case, and the case has not changed. | [Roles in the EspoCRM docs](https://docs.espocrm.com/administration/roles-management/); status observed |
+| ENV-05.3 | Roles | Create a role that may read and edit accounts but only read cases, and a User with it. As this User, edit an account, read a case, and edit the case. | The builder returns the name that EspoCRM shows for the User. 200 for the account and for reading the case. 403 for editing the case, and the case has not changed. | [Roles in the EspoCRM docs](https://docs.espocrm.com/administration/roles-management/); status observed |
 | ENV-05.4 | Roles | Create a portal User who may read and edit the cases of their own contact. As this User, edit such a case, then read and edit a case of another contact. | 200 for the own case. 403 for the other one, and it has not changed. | [Access levels in the EspoCRM docs](https://docs.espocrm.com/administration/portal/); status observed |
 
 **Boundaries:** do not apply. The builders take no values with limits. The limits of each field belong to the test cases of its record type.

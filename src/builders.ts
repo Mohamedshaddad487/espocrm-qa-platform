@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import { createRecord, requestToken } from './api';
+import { createRecord, readJson, requestToken, type EspoRecord } from './api';
 import { env } from './env';
 
 /** Someone who can log in, with the password from `env.userPassword`. */
@@ -18,11 +18,13 @@ export async function createTestUser(
   data: Record<string, unknown> & { userName: string },
   portalId?: string,
 ): Promise<TestUser> {
-  const { id, name } = await createRecord(admin, 'User', {
+  const { id } = await createRecord(admin, 'User', {
     type: 'regular',
     password: env.userPassword,
     ...data,
   });
+  // Without a first name, the answer to the create request has the user name as `name`.
+  const { name } = await readJson<EspoRecord>(await admin.get(`User/${id}`));
   const token = await requestToken(data.userName, env.userPassword, portalId);
   return { id, name, userName: data.userName, token, portalId };
 }

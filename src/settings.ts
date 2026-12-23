@@ -4,13 +4,19 @@ import { readJson } from './api';
 export type Settings = Record<string, unknown>;
 
 /**
- * In the answer of `GET Settings`, but not settings: EspoCRM counts the first three up itself and
- * works out the others from real settings. Writing them back would store them as settings.
+ * In the answer of `GET Settings`, but not settings. EspoCRM writes the first group itself at any
+ * time, for example in a background job, so comparing them would blame a test that did nothing.
+ * It works out the second group from real settings, and writing them back would store them.
  */
 const notSettings = [
   'microtime',
   'microtimeState',
   'cacheTimestamp',
+  'appTimestamp',
+  'version',
+  'latestVersion',
+  'latestExtensionVersions',
+
   'passwordRecoveryEnabled',
   'logoSrc',
   'loginView',
