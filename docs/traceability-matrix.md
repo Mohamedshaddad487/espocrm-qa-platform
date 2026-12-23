@@ -29,6 +29,9 @@ One row for each feature in the tickets, with its state: automated, manual, or e
 
 | Row | Feature | Ticket | Test cases | Checked by | State |
 |---|---|---|---|---|---|
+| ENV-01 | Test mail server | [#35](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/35) | [ENV-01.1 to ENV-01.5](test-cases/environment.md#env-01-test-mail-server) | [`tests/api/mail-server.spec.ts`](../tests/api/mail-server.spec.ts) | Automated |
+| ENV-02 | Run scheduled jobs on demand | [#35](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/35) | [ENV-02.1 to ENV-02.4](test-cases/environment.md#env-02-run-scheduled-jobs-on-demand) | [`tests/settings/background-jobs.spec.ts`](../tests/settings/background-jobs.spec.ts) | Automated |
+| ENV-03 | Readiness after install | [#35](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/35) | [ENV-03.1 and ENV-03.2](test-cases/environment.md#env-03-readiness-after-install) | [`tests/api/readiness.spec.ts`](../tests/api/readiness.spec.ts) | Automated |
 | ENV-04 | Serial project for settings tests | [#36](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/36) | [ENV-04.1 to ENV-04.4](test-cases/environment.md#env-04-serial-project-for-settings-tests) | [`tests/settings/system-settings.spec.ts`](../tests/settings/system-settings.spec.ts) | Automated |
 | ENV-05 | Shared builders for extra roles, users and records | [#36](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/36) | [ENV-05.1 to ENV-05.4](test-cases/environment.md#env-05-shared-builders-for-extra-roles-users-and-records) | [`tests/api/builders.spec.ts`](../tests/api/builders.spec.ts) | Automated |
 

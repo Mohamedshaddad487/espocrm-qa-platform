@@ -6,6 +6,9 @@ const isCI = Boolean(process.env.CI);
 export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
+  // Not a command line option: with one, Playwright still runs every test of a project that
+  // another project depends on.
+  grepInvert: env.withMail ? undefined : /@mail/,
   retries: isCI ? 1 : 0,
   reporter: isCI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
