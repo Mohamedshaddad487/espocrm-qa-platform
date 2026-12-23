@@ -4,19 +4,47 @@ import {
   type APIRequestContext,
   type APIResponse,
 } from '@playwright/test';
-import { apiKeyAuth, createRecord, describeResponse, openApi, tokenAuth, type EspoRecord } from './api';
+import {
+  apiKeyAuth,
+  createRecord,
+  describeResponse,
+  openAdminApi,
+  openApi,
+  readJson,
+  tokenAuth,
+  type EspoRecord,
+} from './api';
+import { createTestUser, requiredFields, type TestUser } from './builders';
 import { randomSuffix } from './names';
+import type { PortalAccess, RoleDefinition } from './roles';
+import { changedSettings, readSettings, restoreSettings } from './settings';
 import { loadSharedState, type SharedState, type SharedUserKey } from './shared-state';
 
 interface TestFixtures {
   /** API client of the API User, which may read and change every sales record. */
   api: APIRequestContext;
-  /** Opens an API client that acts as a shared User, with that User's permissions. */
-  apiAs: (user: SharedUserKey) => Promise<APIRequestContext>;
+  /**
+   * API client of the administrator. Never change a system-wide setting with it outside the
+   * `settings` project: see "Tests that change a system-wide setting" in docs/test-plan.md.
+   */
+  admin: APIRequestContext;
+  /** Opens an API client that acts as a shared or a new User, with that User's permissions. */
+  apiAs: (user: SharedUserKey | TestUser) => Promise<APIRequestContext>;
   /** A name no other test uses. It also keeps EspoCRM's duplicate check quiet. */
   uniqueName: (prefix: string) => string;
-  /** Creates a uniquely named lead as the API User. */
-  createLead: (data?: Record<string, unknown>) => Promise<EspoRecord>;
+  /**
+   * Creates a uniquely named record of any type in `recordTypes`, as the API User. Required fields
+   * are filled in, and `data` adds to them or replaces them.
+   */
+  createRecord: (entityType: string, data?: Record<string, unknown>) => Promise<EspoRecord>;
+  /** Creates a role. Give it to a User with `createUser({ rolesIds: [role.id] })`. */
+  createRole: (definition: RoleDefinition) => Promise<EspoRecord>;
+  /** Creates a regular User who can log in. Without a role in `data`, EspoCRM refuses them most records. */
+  createUser: (data?: Record<string, unknown>) => Promise<TestUser>;
+  /** Creates a portal with one User, who is linked to a new contact of a new account. */
+  createPortalUser: (access: PortalAccess) => Promise<TestUser & { contactId: string; accountId: string }>;
+  /** Runs by itself. In the `settings` project it restores the system-wide settings after each test. */
+  restoredSettings: void;
 }
 
 interface WorkerFixtures {
@@ -38,11 +66,18 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await api.dispose();
   },
 
+  // eslint-disable-next-line no-empty-pattern -- Playwright requires a destructured argument
+  admin: async ({}, use) => {
+    const admin = await openAdminApi();
+    await use(admin);
+    await admin.dispose();
+  },
+
   apiAs: async ({ shared }, use) => {
     const opened: APIRequestContext[] = [];
     await use(async (user) => {
-      const { userName, token } = shared.users[user];
-      const api = await openApi(tokenAuth(userName, token));
+      const { userName, token, portalId } = typeof user === 'string' ? shared.users[user] : user;
+      const api = await openApi(tokenAuth(userName, token), portalId);
       opened.push(api);
       return api;
     });
@@ -54,9 +89,77 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use((prefix) => `${prefix} w${testInfo.workerIndex} ${randomSuffix()}`);
   },
 
-  createLead: async ({ api, uniqueName }, use) => {
-    await use((data) => createRecord(api, 'Lead', { lastName: uniqueName('Lead'), ...data }));
+  createRecord: async ({ api, shared, uniqueName }, use) => {
+    await use(async (entityType, data) => {
+      const assignedUserId = shared.users.salespersonA.id;
+      const required = await requiredFields(api, entityType, uniqueName(entityType), assignedUserId);
+      const { id } = await createRecord(api, entityType, { ...required, ...data });
+      // The answer to a create request has no `name` for leads and contacts.
+      return readJson<EspoRecord>(await api.get(`${entityType}/${id}`));
+    });
   },
+
+  createRole: async ({ admin, uniqueName }, use) => {
+    await use((definition) => createRecord(admin, 'Role', { name: uniqueName('Role'), ...definition }));
+  },
+
+  createUser: async ({ admin }, use) => {
+    await use((data) => {
+      const suffix = randomSuffix();
+      return createTestUser(admin, { userName: `user.${suffix}`, lastName: `User ${suffix}`, ...data });
+    });
+  },
+
+  createPortalUser: async ({ admin, createRecord: createSalesRecord, uniqueName }, use) => {
+    await use(async (access) => {
+      const account = await createSalesRecord('Account');
+      const contact = await createSalesRecord('Contact', { accountId: account.id });
+      const portal = await createRecord(admin, 'Portal', { name: uniqueName('Portal') });
+      const role = await createRecord(admin, 'PortalRole', { name: uniqueName('Portal role'), data: access });
+      const suffix = randomSuffix();
+      const user = await createTestUser(
+        admin,
+        {
+          type: 'portal',
+          userName: `portal.${suffix}`,
+          lastName: `Portal User ${suffix}`,
+          contactId: contact.id,
+          accountsIds: [account.id],
+          portalsIds: [portal.id],
+          portalRolesIds: [role.id],
+        },
+        portal.id,
+      );
+      return { ...user, contactId: contact.id, accountId: account.id };
+    });
+  },
+
+  restoredSettings: [
+    async ({ shared }, use, testInfo) => {
+      if (testInfo.project.name !== 'settings') return use();
+
+      const admin = await openAdminApi();
+      const changed = changedSettings(shared.settings, await readSettings(admin));
+      if (changed.length > 0) {
+        throw new Error(
+          `An earlier test left these system-wide settings changed: ${changed.join(', ')}. ` +
+            'See "Tests that change a system-wide setting" in docs/test-plan.md.',
+        );
+      }
+      await use();
+      // Playwright also gets here after a failure or a timeout of the test.
+      try {
+        await restoreSettings(admin, shared.settings);
+      } catch (error) {
+        // Without this, `test.fail()` in the test would hide the failed restore.
+        testInfo.expectedStatus = 'passed';
+        throw new Error('The system-wide settings were not restored.', { cause: error });
+      }
+      await admin.dispose();
+    },
+    // Its own time, so a test that used up all of its time cannot stop the restore.
+    { auto: true, timeout: 30_000 },
+  ],
 });
 
 export const expect = baseExpect.extend({

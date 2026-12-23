@@ -9,6 +9,15 @@ Each row links a requirement to its source, its test case and the test that chec
 | R3: Too many failed logins from one IP address are blocked for a time | [`authMaxFailedAttemptNumber` and `authFailedAttemptsPeriod`](https://docs.espocrm.com/administration/config-params/) | [M1](test-cases/login-and-permissions.md#m1-login-lockout) | Manual | Not executed |
 | R4: An API client can create a lead, and a new lead has the status New | Observed on 10.1.8 | [L1](test-cases/leads.md#l1-create-a-lead-through-the-api) | [`tests/api/leads.spec.ts`](../tests/api/leads.spec.ts) | Automated |
 
+## Coverage by inventory row
+
+One row for each feature in the tickets, with its state: automated, manual, or excluded with a reason. Rows are added with each ticket.
+
+| Row | Feature | Ticket | Test cases | Checked by | State |
+|---|---|---|---|---|---|
+| ENV-04 | Serial project for settings tests | [#36](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/36) | [ENV-04.1 to ENV-04.4](test-cases/environment.md#env-04-serial-project-for-settings-tests) | [`tests/settings/system-settings.spec.ts`](../tests/settings/system-settings.spec.ts) | Automated |
+| ENV-05 | Shared builders for extra roles, users and records | [#36](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/36) | [ENV-05.1 to ENV-05.4](test-cases/environment.md#env-05-shared-builders-for-extra-roles-users-and-records) | [`tests/api/builders.spec.ts`](../tests/api/builders.spec.ts) | Automated |
+
 ## Difference from the EspoCRM documentation
 
 The [example in the EspoCRM docs](https://docs.espocrm.com/administration/roles-management/#example) gives its Salesperson role access to leads and opportunities only. Our Salesperson role can also create, read and edit accounts and contacts, with the same levels as for leads.

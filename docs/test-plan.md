@@ -18,9 +18,27 @@ Four areas of the free core of EspoCRM 10.1.8:
 - Permission checks act as regular Users with the role under test. An API User with wide access only prepares data.
 - A denial is proved by the refused request **and** by the record staying unchanged.
 - Every test creates its own uniquely named records, so tests run in parallel. No test relies on totals or empty lists.
-- Cases that would disturb other tests, such as login lockout, are manual.
+- Tests that change a system-wide setting run alone, after all others. See [the rule](#tests-that-change-a-system-wide-setting).
+- Cases that would disturb other tests even so, such as login lockout, are manual.
 - `@smoke` marks a quick check of the basics. `@critical` marks cases where a failure means wrong access or broken sales data.
 - The full suite, type checking and linting run on every pull request and on `main`. A test that passes only on retry is reported as flaky.
+
+## Tests that change a system-wide setting
+
+A system-wide setting affects every User at once: authentication, currency, the Entity Manager, pipelines, layouts, interface settings and so on. A test that changes one would break others that run at the same time.
+
+**The rule, for every test in this repository:**
+
+1. Put the test in `tests/settings`. The `settings` project starts only after all `api`, `ui` and `hybrid` tests have finished, retries included, and runs one test at a time with any number of workers.
+2. Everything in **Administration > Settings** and similar pages that EspoCRM returns from `GET Settings` is restored for you after each test, also when the test fails or times out. It gets the values that `setup` read at the start of the run. If that does not work, the test fails, and so does every settings test after it.
+3. Restore everything else yourself, in the teardown of a fixture, and check that it worked. This covers passwords, which EspoCRM never returns, and changes outside the settings, such as entity types, fields, layouts, labels and pipelines. Code at the end of a test does not run when the test fails.
+4. Do not tag these tests `@smoke` or `@critical`. Playwright runs all other tests in full before a settings test, so one tag would turn the quick check into a full run.
+
+Teams, roles and Users are not system-wide settings. The shared ones are created in `setup`, because other tests depend on them, and a test can create more with the builders in `src/fixtures.ts`.
+
+**If a parallel test fails**, Playwright does not start the settings tests. The run is red and lists them as "did not run", so this never looks like a pass. They are left out on purpose: the run has to be repeated anyway. A test that passes on retry does not stop them.
+
+**If a run is killed**, nothing can restore the setting. Run `npm run app:reset` before the next run. CI always starts from a new instance.
 
 ## Environment
 

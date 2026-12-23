@@ -11,9 +11,14 @@ export interface EspoRecord {
 /**
  * Opens a client for the EspoCRM REST API that sends the given headers with every request.
  * Paths are relative to the API root, for example `api.get('Lead')`.
+ * A portal User can only use the API of their own portal, so pass its ID for them.
  */
-export function openApi(headers: Record<string, string> = {}): Promise<APIRequestContext> {
-  return request.newContext({ baseURL: `${env.baseURL}/api/v1/`, extraHTTPHeaders: headers });
+export function openApi(
+  headers: Record<string, string> = {},
+  portalId?: string,
+): Promise<APIRequestContext> {
+  const root = portalId ? `portal-access/${portalId}/` : '';
+  return request.newContext({ baseURL: `${env.baseURL}/api/v1/${root}`, extraHTTPHeaders: headers });
 }
 
 /** Headers for an API User. */
@@ -31,9 +36,14 @@ export function tokenAuth(userName: string, token: string): Record<string, strin
   return { ...passwordAuth(userName, token), 'Espo-Authorization-By-Token': 'true' };
 }
 
+/** Opens a client for the administrator. */
+export function openAdminApi(): Promise<APIRequestContext> {
+  return openApi(passwordAuth(env.adminUserName, env.adminPassword));
+}
+
 /** Logs in through the API and returns a token that is independent of any browser session. */
-export async function requestToken(userName: string, password: string): Promise<string> {
-  const api = await openApi(passwordAuth(userName, password));
+export async function requestToken(userName: string, password: string, portalId?: string): Promise<string> {
+  const api = await openApi(passwordAuth(userName, password), portalId);
   try {
     const { token } = await readJson<{ token?: string }>(await api.get('App/user'));
     if (!token) throw new Error(`EspoCRM returned no token for ${userName}.`);
@@ -52,7 +62,8 @@ export async function createRecord(
   return readJson<EspoRecord>(await api.post(entityType, { data }));
 }
 
-async function readJson<T>(response: APIResponse): Promise<T> {
+/** Reads the body of a response, and throws with EspoCRM's reason if the request was refused. */
+export async function readJson<T>(response: APIResponse): Promise<T> {
   if (!response.ok()) throw new Error(await describeResponse(response));
   return (await response.json()) as T;
 }

@@ -22,5 +22,8 @@ export default defineConfig({
     { name: 'api', testDir: 'tests/api', dependencies: ['setup'] },
     { name: 'ui', testDir: 'tests/ui', dependencies: ['setup'] },
     { name: 'hybrid', testDir: 'tests/hybrid', dependencies: ['setup'] },
+    // Tests that change a system-wide setting: after all others, and one at a time in any run.
+    // `--workers` does not override the limit of a project. See docs/test-plan.md.
+    { name: 'settings', testDir: 'tests/settings', dependencies: ['api', 'ui', 'hybrid'], workers: 1 },
   ],
 });

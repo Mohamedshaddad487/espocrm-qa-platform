@@ -1,23 +1,20 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import type { TestUser } from './builders';
 import { authDir } from './env';
+import type { Settings } from './settings';
 
 export const sharedUserKeys = ['salespersonA', 'salesManagerA', 'salespersonB'] as const;
 export type SharedUserKey = (typeof sharedUserKeys)[number];
-
-export interface SharedUser {
-  id: string;
-  userName: string;
-  name: string;
-  token: string;
-}
 
 /** What the setup project creates once per run and every test can rely on. */
 export interface SharedState {
   teamAId: string;
   teamBId: string;
   apiKey: string;
-  users: Record<SharedUserKey, SharedUser>;
+  users: Record<SharedUserKey, TestUser>;
+  /** The system-wide settings at the start of the run. Every settings test ends with these values. */
+  settings: Settings;
 }
 
 const stateFile = path.join(authDir, 'shared-state.json');
