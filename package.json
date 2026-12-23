@@ -8,7 +8,7 @@
   },
   "scripts": {
     "env:create": "node scripts/create-env.mjs",
-    "app:reset": "docker compose down --volumes --remove-orphans && docker compose up --detach --wait --wait-timeout 300",
+    "app:reset": "node scripts/app-reset.mjs",
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",
     "test": "playwright test",

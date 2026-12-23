@@ -52,7 +52,8 @@ jobs:
 
       - name: Show container logs
         if: failure()
-        run: docker compose logs --no-color --tail 200
+        # MariaDB prints its generated root password, which GitHub does not know to mask.
+        run: docker compose logs --no-color --tail 200 | sed 's/\(GENERATED ROOT PASSWORD: \).*/\1***/'
 
       # The HTML report embeds the traces and screenshots of failed tests. Never add .env or .auth/.
       # Traces can contain passwords and tokens. That is accepted only because the passwords are

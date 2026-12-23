@@ -52,7 +52,7 @@ Set these in `.env`, which git ignores. `npm run env:create` fills in the three 
 
 Run `npm run app:reset` after you change one of them.
 
-**Two worktrees side by side:** give each worktree its own `.env` with a different `ESPOCRM_PORT`. Docker Compose names containers and volumes after the folder, so they stay separate. If both folders have the same name, also set a different `COMPOSE_PROJECT_NAME` in each `.env`.
+**Two worktrees side by side:** give each worktree its own `.env` with a different `ESPOCRM_PORT`. Docker Compose names containers and volumes after the folder, so they stay separate. If both folders have the same name, also set a different `COMPOSE_PROJECT_NAME` in each `.env`. `npm run app:reset` stops without removing anything if the containers belong to another folder.
 
 ## How it is built
 
