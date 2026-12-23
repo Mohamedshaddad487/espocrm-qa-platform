@@ -9,11 +9,13 @@ Four areas of the free core of EspoCRM 10.1.8:
 - lead conversion to an account, a contact and an opportunity
 - opportunity stages and probability
 
-**Out of scope:** paid extensions, other modules, browsers other than Chromium, mobile layouts, and performance, load and security scanning.
+The other modules are planned but not tested yet. The [coverage matrix](coverage-matrix.md) lists every feature with its state.
+
+**Out of scope:** paid extensions, browsers other than Chromium, mobile layouts, and performance, load and security scanning.
 
 ## Approach
 
-- Tests check EspoCRM only through the REST API and the web UI. Nothing in EspoCRM is mocked and the database is never read.
+- Tests check EspoCRM only through the REST API and the web UI. Nothing in EspoCRM is mocked and the database is never read. The only stand-in is a small local server that answers like GitHub, for the tests of the coverage check.
 - Two things go through Docker instead: tests run background jobs with EspoCRM's own console command, and one test looks at the health check of the container.
 - API tests cover rules and limits. UI tests cover what a person sees. Hybrid tests act in one layer and check in the other.
 - Permission checks act as regular Users with the role under test. An API User with wide access only prepares data.
@@ -22,6 +24,7 @@ Four areas of the free core of EspoCRM 10.1.8:
 - Tests that change a system-wide setting run alone, after all others. See [the rule](#tests-that-change-a-system-wide-setting).
 - Cases that would disturb other tests even so, such as login lockout, are manual.
 - The [exploratory charter](exploratory/lead-conversion.md) for lead conversion looks for what the scripted cases do not show. Defects are written down in the [bug report format](bug-report-format.md).
+- The [coverage matrix](coverage-matrix.md) has one row for each feature. A ticket closes only when each of its rows is automated, manual, or excluded with a reason, and a check in CI enforces this.
 - Manual cases and the exploratory session are marked "Not executed" until a person has run them.
 - `@smoke` marks a quick check of the basics. `@critical` marks cases where a failure means wrong access or broken sales data.
 - The full suite, type checking and linting run on every pull request and on `main`. A test that passes only on retry is reported as flaky.

@@ -11,6 +11,7 @@
     "app:reset": "node scripts/app-reset.mjs",
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",
+    "coverage:check": "node scripts/coverage-check.mjs",
     "test": "playwright test",
     "report": "playwright show-report"
   },
