@@ -8,7 +8,7 @@
 
 **Source:** `probabilityMap` in the [opportunity definition in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Modules/Crm/Resources/metadata/entityDefs/Opportunity.json). The [documentation](https://docs.espocrm.com/user-guide/sales-management/#probability) confirms 100% for Closed Won and 0% for Closed Lost, and says that the other stages have values in between.
 
-EspoCRM allows every change of stage. The cases check the stage and the probability that result, not blocked changes.
+EspoCRM allows every change of stage (observed on 10.1.8: all 30 changes from one stage to another, through the API). The cases check the stage and the probability that result, not blocked changes.
 
 ## O1: Create an opportunity
 
@@ -63,9 +63,9 @@ Step 2 is needed because the form in O3 sends the probability together with the 
 
 **After each step:** "Saved" is shown (observed on 10.1.8), and the page shows the new stage and its probability. The page would also show values that were not saved, so `GET Opportunity/{id}` must then return the same two values (source: the table above).
 
-**Why these changes:** they cover each kind of change once: between open stages, closing as won and as lost, and reopening from both. No stage comes up twice and all six probabilities differ, so a value left from an earlier step cannot pass.
+**Why these changes:** they move an open deal on, close it as won and as lost, and reopen it from both. No stage comes up twice and all six probabilities differ, so a value left from an earlier step cannot pass.
 
-**Not covered in the UI:** the other changes between two stages, such as back to an earlier open stage. O2 covers Closed Won to Closed Lost in the API.
+**Not covered in the UI:** the other 25 changes, such as back to an earlier open stage, or from one closed stage to the other. O2 covers Closed Won to Closed Lost in the API. No test covers Closed Lost to Closed Won.
 
 ## O4: Probability limits
 

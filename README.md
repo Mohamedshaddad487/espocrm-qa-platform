@@ -15,7 +15,7 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | O1 | A new opportunity starts as Prospecting with 10% | API |
 | O2 | Each opportunity stage sets its default probability | API |
 | O3 | The probability follows the stage when a Salesperson closes and reopens an opportunity | Hybrid |
-| O4 | The probability of an opportunity is limited to 0 to 100 | API |
+| O4 | The probability of a new opportunity is limited to 0 to 100 | API |
 | M1 | Repeated failed logins are blocked | Manual, not executed |
 | ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |
 | ENV-05 | The test data builders for records, roles, Users and portal Users work | API |
