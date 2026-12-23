@@ -1,6 +1,7 @@
-import { expect, test as setup } from '@playwright/test';
+import { test as setup } from '@playwright/test';
 import { apiKeyAuth, createRecord, openApi, passwordAuth, requestToken, tokenAuth } from '../../src/api';
 import { env } from '../../src/env';
+import { expect } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
 import { LoginPage } from '../../src/pages/login-page';
 import { apiUserRole, salesManagerRole, salespersonRole } from '../../src/roles';
@@ -76,7 +77,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
   ];
   for (const headers of credentials) {
     const api = await openApi(headers);
-    await expect(await api.get('Lead')).toBeOK();
+    await expect(await api.get('Lead')).toHaveStatus(200);
     await api.dispose();
   }
 
@@ -91,5 +92,12 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
     await expect(loginPage.userMenu).toBeVisible({ timeout: 30_000 });
     await context.storageState({ path: sessionFile(key) });
     await context.close();
+
+    // Prove that the saved session alone is enough, as the UI tests rely on it.
+    const savedContext = await browser.newContext({ storageState: sessionFile(key) });
+    const savedPage = new LoginPage(await savedContext.newPage());
+    await savedPage.goto();
+    await expect(savedPage.userMenu).toBeVisible({ timeout: 30_000 });
+    await savedContext.close();
   }
 });

@@ -60,7 +60,10 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 });
 
 export const expect = baseExpect.extend({
-  /** Checks an API status and, on failure, shows EspoCRM's reason for it. */
+  /**
+   * Checks an API status and, on failure, shows EspoCRM's reason for it.
+   * Use it instead of `toBeOK`, which prints the request headers, and so the credentials, to the log.
+   */
   async toHaveStatus(response: APIResponse, expected: number) {
     const pass = response.status() === expected;
     const details = await describeResponse(response);

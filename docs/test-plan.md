@@ -53,6 +53,8 @@ The failed-login limit is raised because EspoCRM by default blocks an IP address
 | Delete | no | team |
 | Assign records to others | no | team |
 
+Both roles may also see the stream of the records they can read. The Sales Manager can read the Users of the team, because EspoCRM refuses an assignment to a User that the assigner cannot read. Everything else, such as other record types, export and mass update, stays unset, and EspoCRM then refuses it.
+
 "Own" means assigned to the User, not created by them. Roles are given to Users directly and teams have none, because EspoCRM combines roles to the most permissive level and a team role could hide a denial.
 
 ## Risks
