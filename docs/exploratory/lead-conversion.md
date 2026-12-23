@@ -8,7 +8,7 @@
 | Environment | A clean EspoCRM 10.1.8 instance (`npm run app:reset`), Chromium |
 | Test data | Your own new leads: one with only a last name, and one with every field filled in |
 
-C1 and C3 already cover the main path and missing permissions, and M4 covers a second attempt. See the [test cases](../test-cases/lead-conversion.md). Use the session for what they do not show.
+C1, C3 and M4 are the scripted [test cases](../test-cases/lead-conversion.md) for conversion. Use the session for what they do not check.
 
 ## Areas to explore
 

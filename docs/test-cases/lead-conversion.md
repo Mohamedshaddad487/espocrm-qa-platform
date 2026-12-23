@@ -71,6 +71,6 @@ The tests use "yes" for "any", so that only one permission is missing in each ru
 | 2. In the first tab, select **Account**, **Contact** and **Opportunity**, enter the opportunity data and select **Convert** | The page of the lead shows the status Converted, and the **Converted To** panel shows the three records | [Converting](https://docs.espocrm.com/user-guide/sales-management/#converting) |
 | 3. Look at the buttons at the top of this page | **Convert** is not there | Observed on 10.1.8 |
 | 4. In the second tab, fill in the form in the same way and select **Convert** | A warning says that the record might already exist. It lists the account and the contact of step 2. | Observed on 10.1.8 |
-| 5. Select **Cancel** in the warning, then open the lead again | The status is still Converted, and **Converted To** still shows the three records of step 2 | What **Cancel** means: nothing was confirmed |
+| 5. Select **Cancel** in the warning, then open the lead again | The status is still Converted, and **Converted To** still shows the three records of step 2 | [Source of the warning at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/client/src/views/modals/duplicate.js): **Cancel** only closes it |
 
 **Notes for the tester:** write down the exact text of the warning in step 4. If anything else happens, describe it in the [bug report format](../bug-report-format.md).
