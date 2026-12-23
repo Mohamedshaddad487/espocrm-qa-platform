@@ -5,11 +5,14 @@ export class LoginPage {
   readonly wrongCredentialsMessage: Locator;
   /** In the top bar of every page, but only for a logged-in User. */
   readonly userMenu: Locator;
+  /** What `userMenu` opens. Closed menus do not match. */
+  readonly openedUserMenu: Locator;
 
   constructor(private readonly page: Page) {
     this.loginButton = page.getByRole('button', { name: 'Log in' });
     this.wrongCredentialsMessage = page.getByText('Wrong username/password');
     this.userMenu = page.getByTitle('Menu', { exact: true });
+    this.openedUserMenu = page.getByRole('menu');
   }
 
   async goto(): Promise<void> {
