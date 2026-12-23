@@ -18,7 +18,8 @@ export async function runJob(name: string, target?: JobTarget): Promise<void> {
   const options = target ? [`--target-type=${target.type}`, `--target-id=${target.id}`] : [];
   // As the user of the web server. As root, a job could leave files that the server cannot change.
   const inApp = ['compose', 'exec', '-T', '--user', 'www-data', 'app'];
-  // The time limit is below that of a test, so a job that hangs cannot go on during the next test.
+  // Without a limit inside the container, a job that hangs would go on after its test has ended.
+  // A job stopped by the limit throws too, but without a reason from EspoCRM.
   const limited = ['timeout', '20', 'php', 'command.php', 'run-job'];
   const output = await docker(...inApp, ...limited, name, ...options);
   // Without a job name, the command prints its usage and still ends without an error.

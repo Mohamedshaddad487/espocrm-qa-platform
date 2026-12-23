@@ -76,11 +76,13 @@ services:
       timeout: 5s
       retries: 30
 
-  # Never installed, for the test of the health check. The test starts and removes it.
+  # Never installed, for the test of the health check. The test starts and removes it. If the run is
+  # killed before that, the container stops by itself.
   app-uninstalled:
     image: *app-image
     profiles: [app-uninstalled]
-    entrypoint: apache2-foreground
+    entrypoint: [timeout, 2m, apache2-foreground]
+    stop_signal: SIGTERM
     network_mode: none
     healthcheck: *app-healthcheck
 

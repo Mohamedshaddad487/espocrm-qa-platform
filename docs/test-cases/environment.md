@@ -27,7 +27,7 @@ These cases check the groundwork that other tests rely on. Shared Users and role
 
 | | |
 |---|---|
-| Requirement | A test can run a background job by name and gets its result. It does not wait for a schedule. |
+| Requirement | A test can run a background job by name, and continues when the job has finished. It does not wait for a schedule. |
 | Design technique | Equivalence classes: job that exists, does not exist, or lacks its target; roles |
 | Type | Automated, API and console command, in the `settings` project. The [rule](../test-plan.md#tests-that-run-a-background-job) says why. |
 | Status | Runs in CI |

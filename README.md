@@ -59,7 +59,7 @@ npm test
 
 If a run is killed while a settings test is running, run `npm run app:reset` before the next one. The changed setting could still be there, and the next run would take it for the normal value.
 
-**With or without the mail server:** `npm run app:reset` starts EspoCRM, its database and a test mail server, and `npm test` runs every test, as in CI. To work with the application and the database only, put `ESPOCRM_MAIL=off` in `.env` and run `npm run app:reset`. `npm test` then leaves out the tests tagged `@mail` and runs all others. A plain `docker compose up` also starts these two containers only.
+**With or without the mail server:** `npm run app:reset` starts EspoCRM, its database and a test mail server, and `npm test` runs every test, as in CI. To work with the application and the database only, put `ESPOCRM_MAIL=off` in `.env` and run `npm run app:reset`. `npm test` then leaves out the tests tagged `@mail` and runs all others. CI does not check this mode. A plain `docker compose up` also starts these two containers only.
 
 EspoCRM runs at `http://127.0.0.1:8090`. The user name of the administrator is `admin`.
 
