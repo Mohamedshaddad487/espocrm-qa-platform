@@ -6,7 +6,7 @@ import { expect } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
 import { LoginPage } from '../../src/pages/login-page';
 import { apiUserRole, salesManagerRole, salespersonRole } from '../../src/roles';
-import { readSettings } from '../../src/settings';
+import { neverEmptySettings, readSettings } from '../../src/settings';
 import { saveSharedState, sessionFile, sharedUserKeys, type SharedUserKey } from '../../src/shared-state';
 
 // Names carry a suffix per run, so the suite can run again on the same instance
@@ -18,6 +18,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
   setup.setTimeout(120_000);
 
   const admin = await openAdminApi();
+  await expect(await admin.put('Settings', { data: neverEmptySettings })).toHaveStatus(200);
   const settings = await readSettings(admin);
   const createId = async (entityType: string, data: Record<string, unknown>) =>
     (await createRecord(admin, entityType, data)).id;

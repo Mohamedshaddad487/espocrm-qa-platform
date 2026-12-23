@@ -32,7 +32,8 @@ A system-wide setting affects every User at once: authentication, currency, the 
 1. Put the test in `tests/settings`. The `settings` project starts only after all `api`, `ui` and `hybrid` tests have finished, retries included, and runs one test at a time with any number of workers.
 2. Everything in **Administration > Settings** and similar pages that EspoCRM returns from `GET Settings` is restored for you after each test, also when the test fails or times out. It gets the values that `setup` read at the start of the run. If that does not work, the test fails, and so does every settings test after it.
 3. Restore everything else yourself, in the teardown of a fixture, and check that it worked. This covers passwords, which EspoCRM never returns, and changes outside the settings, such as entity types, fields, layouts, labels and pipelines. Code at the end of a test does not run when the test fails.
-4. Do not tag these tests `@smoke` or `@critical`. Playwright runs all other tests in full before a settings test, so one tag would turn the quick check into a full run.
+4. Never lock out the administrator, because the restore logs in as `admin` with the password. For example, a test of the IP address restriction must put the administrator on the list of excluded Users in the same request.
+5. Do not tag these tests `@smoke` or `@critical`. Playwright runs all other tests in full before a settings test, so one tag would turn the quick check into a full run.
 
 Teams, roles and Users are not system-wide settings. The shared ones are created in `setup`, because other tests depend on them, and a test can create more with the builders in `src/fixtures.ts`.
 

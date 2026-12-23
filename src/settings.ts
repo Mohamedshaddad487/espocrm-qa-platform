@@ -17,6 +17,12 @@ const notSettings = [
   'loginData',
 ];
 
+/**
+ * A new instance has no value for these, and EspoCRM refuses to empty them once they have one.
+ * `setup` gives them a value that changes nothing, so that they can be restored too.
+ */
+export const neverEmptySettings = { lastViewedCount: 20, ldapAccountCanonicalForm: 'Dn' };
+
 /** Reads every system-wide setting the administrator can see. EspoCRM never returns passwords. */
 export async function readSettings(admin: APIRequestContext): Promise<Settings> {
   const settings = await readJson<Settings>(await admin.get('Settings'));

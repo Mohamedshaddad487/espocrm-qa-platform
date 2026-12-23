@@ -148,13 +148,11 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       }
       await use();
       // Playwright also gets here after a failure or a timeout of the test.
-      try {
-        await restoreSettings(admin, shared.settings);
-      } catch (error) {
-        // Without this, `test.fail()` in the test would hide the failed restore.
-        testInfo.expectedStatus = 'passed';
-        throw new Error('The system-wide settings were not restored.', { cause: error });
-      }
+      // Until the restore is done, `test.fail()` in the test must not hide that it failed or hung.
+      const { expectedStatus } = testInfo;
+      testInfo.expectedStatus = 'passed';
+      await restoreSettings(admin, shared.settings);
+      testInfo.expectedStatus = expectedStatus;
       await admin.dispose();
     },
     // Its own time, so a test that used up all of its time cannot stop the restore.
