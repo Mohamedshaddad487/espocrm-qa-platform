@@ -7,7 +7,8 @@ export class OpportunityPage {
   readonly saveButton: Locator;
   /**
    * Shown for a short time once EspoCRM has saved the record. Wait for it after a change: the page
-   * leaves the form and shows the new values before EspoCRM has answered.
+   * leaves the form and shows the new values before EspoCRM has answered. The next save replaces
+   * the message at once, so an old one cannot be taken for a new one.
    */
   readonly savedMessage: Locator;
 
