@@ -9,11 +9,14 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | P1 | A valid login works and a wrong password is refused | UI |
 | P2 | API requests without valid credentials are refused | API |
 | L1 | A lead can be created and gets the status New | API |
+| L2 | A Salesperson can create a lead, and the saved lead shows the entered values | UI |
+| L4 | A lead without a name is refused | API and UI |
+| L5 | The first and the last name of a lead can have up to 100 characters each | API |
 | M1 | Repeated failed logins are blocked | Manual, not executed |
 | ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |
 | ENV-05 | The test data builders for records, roles, Users and portal Users work | API |
 
-Roles and permissions, more lead cases, lead conversion and opportunity stages come next.
+Roles and permissions, lead conversion and opportunity stages come next.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
 - Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [test environment](docs/test-cases/environment.md)
