@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { chooseOption } from './dropdown';
 
 /** The fields of the lead form that tests fill in. Choices are given by their label. */
 export type LeadFormField =
@@ -49,10 +50,7 @@ export class LeadPage {
     switch (field) {
       case 'source':
       case 'industry':
-        await this.field(field).locator('.selectize-input').click();
-        await this.field(field).locator('.option').getByText(value, { exact: true }).click();
-        // A moment later the list takes the focus back. Text typed into the next field before that is lost.
-        await this.field(field).locator('.selectize-input input:focus').waitFor({ state: 'attached' });
+        await chooseOption(this.field(field), value);
         break;
       case 'opportunityAmount':
         // EspoCRM drops an amount entered with `fill()`.

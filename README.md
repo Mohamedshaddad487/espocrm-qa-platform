@@ -12,14 +12,18 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | L2 | A Salesperson can create a lead, and the saved lead shows the entered values | UI |
 | L4 | An empty lead is refused, and so is one with only a job title | API and UI |
 | L5 | The first and the last name of a lead can have up to 100 characters each | API |
+| O1 | A new opportunity starts as Prospecting with 10% | API |
+| O2 | Each opportunity stage sets its default probability | API |
+| O3 | The probability follows the stage when a Salesperson closes and reopens an opportunity | Hybrid |
+| O4 | The probability of an opportunity is limited to 0 to 100 | API |
 | M1 | Repeated failed logins are blocked | Manual, not executed |
 | ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |
 | ENV-05 | The test data builders for records, roles, Users and portal Users work | API |
 
-Roles and permissions, lead conversion and opportunity stages come next.
+Lead conversion and the checks of roles and permissions come next.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
-- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [test environment](docs/test-cases/environment.md)
+- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
 - [Traceability matrix](docs/traceability-matrix.md)
 
 ## Run it
@@ -68,7 +72,7 @@ Run `npm run app:reset` after you change one of them.
 |---|---|
 | `compose.yaml` | EspoCRM and MariaDB, used locally and in CI |
 | `tests/setup` | Creates the shared teams, roles, Users and login sessions, once per run |
-| `tests/api`, `tests/ui`, `tests/hybrid` | Tests by layer (`hybrid` has no tests yet) |
+| `tests/api`, `tests/ui`, `tests/hybrid` | Tests by layer |
 | `tests/settings` | Tests that change a system-wide setting. They run last and one at a time. |
 | `src` | Page objects, API client, fixtures and test data builders |
 | `docs` | Manual test documents |
