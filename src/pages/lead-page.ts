@@ -51,6 +51,8 @@ export class LeadPage {
       case 'industry':
         await this.field(field).locator('.selectize-input').click();
         await this.field(field).locator('.option').getByText(value, { exact: true }).click();
+        // A moment later the list takes the focus back. Text typed into the next field before that is lost.
+        await this.field(field).locator('.selectize-input input:focus').waitFor({ state: 'attached' });
         break;
       case 'opportunityAmount':
         // EspoCRM drops an amount entered with `fill()`.
