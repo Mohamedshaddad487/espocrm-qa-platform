@@ -1,0 +1,66 @@
+name: Tests
+
+# No branch filter on pull_request: stacked pull requests are tested too.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Create random passwords for this run
+        run: npm run env:create
+
+      - name: Pull images
+        run: docker compose pull --quiet
+
+      - name: Install EspoCRM
+        run: npm run app:reset
+
+      - name: Run the full suite
+        run: npm test
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      # The HTML report embeds the traces and screenshots of failed tests.
+      # Nothing else is uploaded: .env and .auth/ hold credentials.
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

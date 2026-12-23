@@ -1,0 +1,26 @@
+import { defineConfig, devices } from '@playwright/test';
+import { env } from './src/env';
+
+const isCI = Boolean(process.env.CI);
+
+export default defineConfig({
+  fullyParallel: true,
+  forbidOnly: isCI,
+  retries: isCI ? 1 : 0,
+  reporter: isCI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL: env.baseURL,
+    viewport: { width: 1440, height: 900 },
+    locale: 'en-US',
+    timezoneId: 'UTC',
+    screenshot: 'only-on-failure',
+    trace: isCI ? 'retain-on-first-failure' : 'retain-on-failure',
+  },
+  projects: [
+    { name: 'setup', testDir: 'tests/setup', testMatch: '**/*.setup.ts' },
+    { name: 'api', testDir: 'tests/api', dependencies: ['setup'] },
+    { name: 'ui', testDir: 'tests/ui', dependencies: ['setup'] },
+    { name: 'hybrid', testDir: 'tests/hybrid', dependencies: ['setup'] },
+  ],
+});
