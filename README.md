@@ -8,6 +8,10 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 |---|---|---|
 | P1 | A valid login works and a wrong password is refused | UI |
 | P2 | API requests without valid credentials are refused | API |
+| P3 | A Salesperson sees the leads of their own team, but not those of another team | API and UI |
+| P4 | A Salesperson can edit their own leads, but not those of a teammate | API and UI |
+| P5 | A Salesperson cannot delete a lead, even their own | API and UI |
+| P6 | A Sales Manager can edit and delete a lead assigned to a teammate | API |
 | L1 | A lead can be created and gets the status New | API |
 | L2 | A Salesperson can create a lead, and the saved lead shows the entered values | UI |
 | L4 | An empty lead is refused, and so is one with only a job title | API and UI |
@@ -20,7 +24,7 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |
 | ENV-05 | The test data builders for records, roles, Users and portal Users work | API |
 
-Lead conversion and the checks of roles and permissions come next.
+Lead conversion comes next.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
 - Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)

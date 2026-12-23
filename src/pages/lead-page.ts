@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { chooseOption } from './dropdown';
+import { RecordPage } from './record-page';
 
 /** The fields of the lead form that tests fill in. Choices are given by their label. */
 export type LeadFormField =
@@ -20,26 +21,60 @@ export type LeadFormField =
   | 'industry'
   | 'description';
 
-/** The lead list, the lead form and the page of a saved lead. */
-export class LeadPage {
+/**
+ * The lead list, the lead form and the page of a saved lead.
+ *
+ * The menus hold only what the User may do. An item of a closed menu counts as hidden, so before
+ * checking that one is missing, open the menu and check that it shows another item.
+ */
+export class LeadPage extends RecordPage {
   readonly createButton: Locator;
-  readonly saveButton: Locator;
   /** Next to the name in the form. EspoCRM hides it again after a few seconds. */
   readonly nameRequiredMessage: Locator;
+  /** The buttons at the top of the page of a saved lead, with the "..." menu. */
+  readonly recordActions: Locator;
+  /** The names of all leads that the list shows. */
+  readonly listedNames: Locator;
+  /** The **Actions** menu of the list, for the selected leads. */
+  readonly bulkActions: Locator;
 
-  constructor(private readonly page: Page) {
+  constructor(page: Page) {
+    super(page, 'Lead');
     this.createButton = page.getByRole('link', { name: 'Create Lead' });
-    this.saveButton = page.getByRole('button', { name: 'Save', exact: true });
     this.nameRequiredMessage = page.getByText('Name is required', { exact: true });
+    this.recordActions = page.locator('.record-buttons');
+    this.listedNames = page.locator('tr[data-id] td[data-name="name"]');
+    this.bulkActions = page.locator('.list-buttons-container .actions');
   }
 
   async gotoList(): Promise<void> {
     await this.page.goto('/#Lead');
   }
 
-  /** A field by its EspoCRM name: the value on the page of a saved lead, or the inputs in the form. */
-  field(name: string): Locator {
-    return this.page.locator(`.field[data-name="${name}"]`);
+  /** Narrows the list to leads whose name starts with the text. */
+  async search(text: string): Promise<void> {
+    const input = this.page.locator('input.text-filter');
+    await input.fill(text);
+    await input.press('Enter');
+  }
+
+  async openRecordActions(): Promise<void> {
+    await this.recordActions.locator('.dropdown-toggle').click();
+  }
+
+  /** The menu at the end of a row in the list. */
+  rowActions(id: string): Locator {
+    return this.page.locator(`tr[data-id="${id}"] .list-row-buttons`);
+  }
+
+  async openRowActions(id: string): Promise<void> {
+    await this.rowActions(id).locator('.dropdown-toggle').click();
+  }
+
+  /** Selects one lead in the list and opens the **Actions** menu. */
+  async openBulkActions(id: string): Promise<void> {
+    await this.page.locator(`tr[data-id="${id}"] input.record-checkbox`).check();
+    await this.bulkActions.locator('.actions-button').click();
   }
 
   async fillForm(values: Partial<Record<LeadFormField, string>>): Promise<void> {
