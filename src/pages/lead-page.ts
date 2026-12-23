@@ -51,11 +51,17 @@ export class LeadPage extends RecordPage {
     await this.page.goto('/#Lead');
   }
 
-  /** Narrows the list to leads whose name starts with the text. */
+  /**
+   * Narrows the list to leads whose name starts with the text. The list must show a lead before.
+   * EspoCRM keeps the old rows until it has the result, and then replaces all of them. That would
+   * close an opened menu and clear a selection, so wait until an old row is gone.
+   */
   async search(text: string): Promise<void> {
+    const oldRow = await this.page.locator('tr[data-id]').first().getAttribute('data-view-cid');
     const input = this.page.locator('input.text-filter');
     await input.fill(text);
     await input.press('Enter');
+    await this.page.locator(`tr[data-view-cid="${oldRow}"]`).waitFor({ state: 'detached' });
   }
 
   async openRecordActions(): Promise<void> {
