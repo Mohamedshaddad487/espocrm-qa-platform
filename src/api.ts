@@ -35,7 +35,8 @@ export function tokenAuth(userName: string, token: string): Record<string, strin
 export async function requestToken(userName: string, password: string): Promise<string> {
   const api = await openApi(passwordAuth(userName, password));
   try {
-    const { token } = await readJson<{ token: string }>(await api.get('App/user'));
+    const { token } = await readJson<{ token?: string }>(await api.get('App/user'));
+    if (!token) throw new Error(`EspoCRM returned no token for ${userName}.`);
     return token;
   } finally {
     await api.dispose();

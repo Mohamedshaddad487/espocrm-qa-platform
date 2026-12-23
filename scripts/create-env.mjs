@@ -1,18 +1,18 @@
-// Writes .env with random passwords. Never overwrites an existing file.
+// Adds a random value to .env for each password that is not there yet. Existing lines are kept.
 import { randomBytes } from 'node:crypto';
-import { existsSync, writeFileSync } from 'node:fs';
-
-if (existsSync('.env')) {
-  console.log('.env already exists, nothing changed.');
-  process.exit(0);
-}
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const names = ['ESPOCRM_DB_PASSWORD', 'ESPOCRM_ADMIN_PASSWORD', 'ESPOCRM_USER_PASSWORD'];
-const entries = names.map((name) => [name, randomBytes(18).toString('base64url')]);
 
-if (process.env.GITHUB_ACTIONS) {
-  for (const [, value] of entries) console.log(`::add-mask::${value}`);
-}
+const current = existsSync('.env') ? readFileSync('.env', 'utf8') : '';
+const missing = names.filter((name) => !new RegExp(`^${name}=.`, 'm').test(current));
 
-writeFileSync('.env', entries.map(([name, value]) => `${name}=${value}\n`).join(''));
-console.log(`.env created with random values for ${names.join(', ')}.`);
+const lines = missing.map((name) => {
+  const value = randomBytes(18).toString('base64url');
+  if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${value}`);
+  return `${name}=${value}\n`;
+});
+
+const separator = current === '' || current.endsWith('\n') ? '' : '\n';
+if (missing.length > 0) writeFileSync('.env', current + separator + lines.join(''));
+console.log(missing.length > 0 ? `Added to .env: ${missing.join(', ')}.` : '.env is complete, nothing changed.');

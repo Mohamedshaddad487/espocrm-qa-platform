@@ -1,5 +1,5 @@
 import { expect, test as setup } from '@playwright/test';
-import { createRecord, openApi, passwordAuth, requestToken } from '../../src/api';
+import { apiKeyAuth, createRecord, openApi, passwordAuth, requestToken, tokenAuth } from '../../src/api';
 import { env } from '../../src/env';
 import { randomSuffix } from '../../src/names';
 import { LoginPage } from '../../src/pages/login-page';
@@ -17,6 +17,9 @@ import {
 const run = randomSuffix();
 
 setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
+  // A fresh instance is slow on its first requests, and this one test does all the preparation.
+  setup.setTimeout(120_000);
+
   const admin = await openApi(passwordAuth(env.adminUserName, env.adminPassword));
   const createId = async (entityType: string, data: Record<string, unknown>) =>
     (await createRecord(admin, entityType, data)).id;
@@ -64,7 +67,20 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
   });
   await admin.dispose();
 
-  saveSharedState({ teamAId, teamBId, apiKey: String(apiUser.apiKey), users });
+  const apiKey = String(apiUser.apiKey);
+
+  // Fail here, and not in some later test, if a credential does not work.
+  const credentials = [
+    apiKeyAuth(apiKey),
+    ...sharedUserKeys.map((key) => tokenAuth(users[key].userName, users[key].token)),
+  ];
+  for (const headers of credentials) {
+    const api = await openApi(headers);
+    await expect(await api.get('Lead')).toBeOK();
+    await api.dispose();
+  }
+
+  saveSharedState({ teamAId, teamBId, apiKey, users });
 
   for (const key of sharedUserKeys) {
     const context = await browser.newContext();
@@ -72,7 +88,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
     const loginPage = new LoginPage(page);
     await loginPage.goto();
     await loginPage.logIn(users[key].userName, env.userPassword);
-    await expect(loginPage.userMenu).toBeVisible();
+    await expect(loginPage.userMenu).toBeVisible({ timeout: 30_000 });
     await context.storageState({ path: sessionFile(key) });
     await context.close();
   }

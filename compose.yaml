@@ -44,9 +44,11 @@ services:
     healthcheck:
       # EspoCRM's own app-check passes before the web server answers, so ask over HTTP.
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/"]
+      # Failures while EspoCRM installs do not count.
+      start_period: 240s
       interval: 2s
       timeout: 5s
-      retries: 90
+      retries: 10
 
 volumes:
   db:
