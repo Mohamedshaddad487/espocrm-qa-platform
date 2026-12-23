@@ -18,7 +18,9 @@ export async function runJob(name: string, target?: JobTarget): Promise<void> {
   const options = target ? [`--target-type=${target.type}`, `--target-id=${target.id}`] : [];
   // As the user of the web server. As root, a job could leave files that the server cannot change.
   const inApp = ['compose', 'exec', '-T', '--user', 'www-data', 'app'];
-  const output = await docker(...inApp, 'php', 'command.php', 'run-job', name, ...options);
+  // The time limit is below that of a test, so a job that hangs cannot go on during the next test.
+  const limited = ['timeout', '20', 'php', 'command.php', 'run-job'];
+  const output = await docker(...inApp, ...limited, name, ...options);
   // Without a job name, the command prints its usage and still ends without an error.
   if (!output.includes('has been executed')) throw new Error(`No job ran for the name "${name}". ${output}`);
 }

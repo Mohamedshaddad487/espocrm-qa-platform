@@ -26,7 +26,9 @@ test.describe('Test mail server', { tag: '@mail' }, () => {
     await expect(await api.post('Email', { data: email })).toHaveStatus(200);
 
     const { mimeMessage } = await waitForMessage(recipient, subject);
-    expect(mimeMessage).toContain(`<${mailbox.address}>`);
+    // Only the From header: the server adds a line with the address that the connection gave.
+    const from = mimeMessage.split('\r\n').find((line) => line.startsWith('From: '));
+    expect(from).toContain(`<${mailbox.address}>`);
     expect(mimeMessage).toContain(body);
   });
 

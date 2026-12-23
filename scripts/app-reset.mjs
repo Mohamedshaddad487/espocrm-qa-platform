@@ -46,4 +46,7 @@ if (withMail) {
   const addresses = JSON.stringify(['mail:3025', 'mail:3143']);
   const setConfig = ['php', 'command.php', 'config:set', 'emailServerAllowedAddressList', addresses, '--type=json'];
   docker(['compose', 'exec', '-T', '--user', 'www-data', 'app', ...setConfig]);
+  // The web server caches the old configuration for up to two seconds, and a settings change in that
+  // time would write it back without the list. This clears the cache and refuses no request.
+  docker(['compose', 'exec', '-T', 'app', 'apache2ctl', 'graceful']);
 }

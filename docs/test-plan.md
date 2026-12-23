@@ -73,7 +73,7 @@ EspoCRM refuses mail servers in a private network unless their host and port are
 |---|---|
 | Application | `espocrm:10.1.8`, no daemon or websocket container |
 | Database | `mariadb:11.8.10` |
-| Mail server | `greenmail/standalone:2.1.18`, only for the tests tagged `@mail`. All others need the application and the database only. |
+| Mail server | `greenmail/standalone:2.1.18`, only for the tests tagged `@mail`. All others need the application and the database only. ENV-03.2 also starts a second application container for a few seconds. |
 | Ready | When the API answers 200, which it does only with an installed application and a running database |
 | Address | `http://127.0.0.1:8090`; the port can be changed. The mail server is on ports 3025 (SMTP) and 8091 (its API), also on `127.0.0.1` only. |
 | Settings | Language `en_US`, time zone `UTC`, date format `YYYY-MM-DD`, failed-login limit 1000 |
