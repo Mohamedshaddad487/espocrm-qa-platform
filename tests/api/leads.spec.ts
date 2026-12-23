@@ -18,10 +18,10 @@ function validationFailure(field: string, type: string) {
   return { messageTranslation: { label: 'validationFailure', data: { field, type } } };
 }
 
-test.describe('L4: a lead without a name is refused', () => {
+test.describe('L4: an empty lead is refused', () => {
   const withoutName = [
     { title: 'no data at all', data: {} },
-    { title: 'other data, but no name', data: { title: 'Head of Sales' } },
+    { title: 'only a job title', data: { title: 'Head of Sales' } },
   ];
 
   for (const { title, data } of withoutName) {

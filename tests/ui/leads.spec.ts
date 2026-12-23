@@ -58,10 +58,11 @@ test('L2: create a lead in the UI', { tag: ['@smoke', '@critical'] }, async ({ p
 test('L4: the form shows that the name is required and saves nothing', async ({ page, uniqueName }) => {
   const leadPage = new LeadPage(page);
   const lastName = uniqueName('L4');
-  const createRequests: (string | null)[] = [];
+  // Every request that could save something, whatever its address.
+  const writeRequests: string[] = [];
   page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().endsWith('/api/v1/Lead')) {
-      createRequests.push(request.postData());
+    if (request.method() !== 'GET') {
+      writeRequests.push(`${request.method()} ${request.url()} ${request.postData()}`);
     }
   });
 
@@ -70,9 +71,9 @@ test('L4: the form shows that the name is required and saves nothing', async ({ 
   await leadPage.saveButton.click();
   await expect(leadPage.nameRequiredMessage).toBeVisible();
 
-  // The same form is saved once it has a name, and only that attempt reached EspoCRM.
+  // The same form is saved once it has a name, and only that attempt sent anything to save.
   await leadPage.fillForm({ lastName });
   await leadPage.saveButton.click();
   await expect(page).toHaveURL(savedLeadUrl);
-  expect(createRequests).toEqual([expect.stringContaining(lastName)]);
+  expect(writeRequests).toEqual([expect.stringMatching(new RegExp(`^POST .*/api/v1/Lead .*"${lastName}"`))]);
 });

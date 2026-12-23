@@ -10,7 +10,7 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | P2 | API requests without valid credentials are refused | API |
 | L1 | A lead can be created and gets the status New | API |
 | L2 | A Salesperson can create a lead, and the saved lead shows the entered values | UI |
-| L4 | A lead without a name is refused | API and UI |
+| L4 | An empty lead is refused, and so is one with only a job title | API and UI |
 | L5 | The first and the last name of a lead can have up to 100 characters each | API |
 | M1 | Repeated failed logins are blocked | Manual, not executed |
 | ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |

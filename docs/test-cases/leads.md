@@ -21,7 +21,7 @@
 | | |
 |---|---|
 | Requirement | R5: A Salesperson can create a lead in the UI, and the saved lead shows the entered values |
-| Design technique | Use case: main path with a value of every kind of field (text, email, phone, address, choice, amount) |
+| Design technique | Use case: main path with text, email, phone, address, choice and amount fields |
 | Type | Automated, UI, `@smoke`, `@critical` |
 | Status | Runs in CI |
 
@@ -35,12 +35,12 @@
 | 2. Enter the data and save | The page of the new lead opens | Observed on 10.1.8 |
 | 3. Reload the page, so that EspoCRM sends the saved lead again | Every entered value is shown. The phone number appears as "+1 201-555-0123" with the type Mobile, and the amount as "$12,500.00". | The entered data; formats observed on 10.1.8 |
 
-## L4: Lead without a name is refused
+## L4: Empty lead is refused
 
 | | |
 |---|---|
-| Requirement | R6: A lead without a name is refused, and the form says that the name is required |
-| Design technique | Equivalence classes. Invalid: no data, other data but no name. Valid: a name. |
+| Requirement | R6: An empty lead, or one with only a job title, is refused, and the form says that the name is required |
+| Design technique | Equivalence classes. Invalid: no data, only a job title. Valid: each of these with a last name. |
 | Type | Automated, API and UI |
 | Status | Runs in CI |
 
@@ -50,7 +50,7 @@
 | API | 2. Send `POST Lead` with a job title only | As in step 1 | Observed on 10.1.8 |
 | API | 3. Send each request again with a last name added | 200, so only the name was missing | Observed on 10.1.8 |
 | UI | 4. As Salesperson A, open a new lead form and save it without entering anything | "Name is required" is shown | Observed on 10.1.8 |
-| UI | 5. Enter a last name in the same form and save | The lead is saved. This is the only request to create a lead that the browser sent, so step 4 saved nothing. | Observed on 10.1.8 |
+| UI | 5. Enter a last name in the same form and save | The lead is saved. The browser sent no other request that could save anything, so step 4 saved nothing. | Observed on 10.1.8 |
 
 EspoCRM also accepts an email address, a phone number or an account name in place of a name ([lead definition in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Modules/Crm/Resources/metadata/entityDefs/Lead.json)). That is why step 2 uses a job title. No test covers these three.
 
