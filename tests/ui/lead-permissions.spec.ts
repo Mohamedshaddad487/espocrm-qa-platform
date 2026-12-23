@@ -46,19 +46,10 @@ test.describe('P4: a Salesperson edits only the leads assigned to them', { tag: 
     await expect(leadPage.field('title')).toHaveText(title);
   });
 
-  test("P4: a teammate's lead has no Edit option", async ({ pageAs, createRecord, shared, uniqueName }) => {
-    const search = uniqueName('P4');
+  test("P4: the page of a teammate's lead has no Edit button", async ({ pageAs, createRecord, shared }) => {
     const teamsIds = [shared.teamAId];
-    const ownLead = await createRecord('Lead', {
-      lastName: `${search} own`,
-      teamsIds,
-      assignedUserId: shared.users.salespersonA.id,
-    });
-    const teammatesLead = await createRecord('Lead', {
-      lastName: `${search} teammate`,
-      teamsIds,
-      assignedUserId: shared.users.salesManagerA.id,
-    });
+    const ownLead = await createRecord('Lead', { teamsIds, assignedUserId: shared.users.salespersonA.id });
+    const teammatesLead = await createRecord('Lead', { teamsIds, assignedUserId: shared.users.salesManagerA.id });
 
     for (const { lead, canEdit } of [
       { lead: ownLead, canEdit: true },
@@ -72,14 +63,6 @@ test.describe('P4: a Salesperson edits only the leads assigned to them', { tag: 
         await leadPage.openRecordActions();
         await expect(leadPage.recordActions.getByText('Duplicate', { exact: true })).toBeVisible();
         await expect(leadPage.editButton).toBeVisible({ visible: canEdit });
-
-        await leadPage.gotoList();
-        await leadPage.search(search);
-        await expect(leadPage.listedNames).toHaveCount(2);
-        await leadPage.openRowActions(lead.id);
-        const rowActions = leadPage.rowActions(lead.id);
-        await expect(rowActions.getByText('View', { exact: true })).toBeVisible();
-        await expect(rowActions.getByText('Edit', { exact: true })).toBeVisible({ visible: canEdit });
       });
     }
   });

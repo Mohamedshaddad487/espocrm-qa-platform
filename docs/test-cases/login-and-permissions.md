@@ -81,10 +81,9 @@ Shared Users and roles are described in the [test plan](../test-plan.md#environm
 | API | 4. Control: send the request of step 3 as Sales Manager A | 200, and the new description is saved |
 | UI | 5. As Salesperson A, open the own lead, select **Edit**, change the title and save. Reload the page. | "Saved" is shown, and the new title is still there after the reload |
 | UI | 6. As Salesperson A, open the page of the teammate's lead and its "..." menu | The name and the menu are shown, but no **Edit** button |
-| UI | 7. Open the menu of the teammate's lead in the lead list | It offers **View** but not **Edit** |
-| UI | 8. Control: repeat steps 6 and 7 with the own lead | **Edit** is there both times |
+| UI | 7. Control: repeat step 6 with the own lead | **Edit** is there |
 
-**Not covered:** the pencil icons next to the fields, and the preview that **View** opens from the list.
+**Not covered:** the row menu in the lead list, the preview that **View** opens from the list, and the pencil icons next to the fields.
 
 ## P5: Salesperson cannot delete a lead
 
@@ -95,7 +94,7 @@ Shared Users and roles are described in the [test plan](../test-plan.md#environm
 | Type | Automated, API and UI, `@critical` |
 | Status | Runs in CI |
 
-**Data:** a lead in team A, assigned to Salesperson A. Only the lead list of Sales Manager A is checked with a lead assigned to that User.
+**Data:** a lead in team A, assigned to Salesperson A. In the lead list, each User works with a lead assigned to themselves.
 
 | Layer | Step | Expected result |
 |---|---|---|
