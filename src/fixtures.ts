@@ -181,13 +181,10 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use((type) => (type === 'portal' ? createPortalUser({}) : createUser({ type })));
   },
 
-  createMailUser: async ({ apiAs, createRole, createUser }, use) => {
+  createMailUser: async ({ apiAs, createUser, shared }, use) => {
     await use(async () => {
       const mailbox = await createMailbox();
-      const role = await createRole({
-        data: { Email: { create: 'yes', read: 'own', edit: 'own' }, EmailAccountScope: true },
-      });
-      const user = await createUser({ rolesIds: [role.id], emailAddress: mailbox.address });
+      const user = await createUser({ rolesIds: [shared.mailUserRoleId], emailAddress: mailbox.address });
       const account = await createRecord(await apiAs(user), 'EmailAccount', emailAccountFields(mailbox));
       return { user, mailbox, emailAccountId: account.id };
     });
