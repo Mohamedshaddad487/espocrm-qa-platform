@@ -1,0 +1,26 @@
+{
+  "name": "espocrm-qa-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playwright API and UI tests for the free core of EspoCRM",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "env:create": "node scripts/create-env.mjs",
+    "app:reset": "node scripts/app-reset.mjs",
+    "typecheck": "tsc",
+    "lint": "eslint . --max-warnings 0",
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-plugin-playwright": "2.12.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

@@ -1,0 +1,57 @@
+# The one environment for local runs and CI: application and database only.
+# The Compose project is named after the folder, so each worktree gets its own containers and volumes.
+services:
+  db:
+    image: mariadb:11.8.10
+    environment:
+      MARIADB_DATABASE: espocrm
+      MARIADB_USER: espocrm
+      MARIADB_PASSWORD: ${ESPOCRM_DB_PASSWORD:?run "npm run env:create" first}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  app:
+    image: espocrm:10.1.8
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ESPOCRM_PORT:-8090}:80"
+    environment:
+      ESPOCRM_DATABASE_HOST: db
+      ESPOCRM_DATABASE_NAME: espocrm
+      ESPOCRM_DATABASE_USER: espocrm
+      ESPOCRM_DATABASE_PASSWORD: ${ESPOCRM_DB_PASSWORD:?run "npm run env:create" first}
+      ESPOCRM_ADMIN_USERNAME: admin
+      ESPOCRM_ADMIN_PASSWORD: ${ESPOCRM_ADMIN_PASSWORD:?run "npm run env:create" first}
+      ESPOCRM_SITE_URL: http://127.0.0.1:${ESPOCRM_PORT:-8090}
+      ESPOCRM_LANGUAGE: en_US
+      ESPOCRM_TIME_ZONE: UTC
+      ESPOCRM_DATE_FORMAT: YYYY-MM-DD
+      # By default more than 10 failed logins in 60 seconds block the whole IP address,
+      # and all tests share one address.
+      ESPOCRM_CONFIG_AUTH_MAX_FAILED_ATTEMPT_NUMBER: "1000"
+    volumes:
+      - data:/var/www/html/data
+      - custom:/var/www/html/custom
+      - client-custom:/var/www/html/client/custom
+    healthcheck:
+      # EspoCRM's own app-check passes before the web server answers, so ask over HTTP.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/"]
+      # Failures while EspoCRM installs do not count.
+      start_period: 240s
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db:
+  data:
+  custom:
+  client-custom:

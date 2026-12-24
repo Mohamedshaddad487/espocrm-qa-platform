@@ -1,1 +1,69 @@
 # espocrm-qa-platform
+
+Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, written with Playwright and TypeScript. The tests use the REST API and the web UI of a clean instance that runs in Docker.
+
+## What is tested so far
+
+| Case | What it checks | Layer |
+|---|---|---|
+| P1 | A valid login works and a wrong password is refused | UI |
+| P2 | API requests without valid credentials are refused | API |
+| L1 | A lead can be created and gets the status New | API |
+| M1 | Repeated failed logins are blocked | Manual, not executed |
+
+Roles and permissions, more lead cases, lead conversion and opportunity stages come next.
+
+- [Test plan](docs/test-plan.md): scope, approach, environment and risks
+- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md)
+- [Traceability matrix](docs/traceability-matrix.md)
+
+## Run it
+
+You need Node.js 24 and Docker with Compose.
+
+```bash
+npm ci
+npx playwright install chromium
+npm run env:create   # writes .env with random passwords
+npm run app:reset    # wipes and reinstalls EspoCRM, and waits until it answers
+npm test
+```
+
+| Command | Purpose |
+|---|---|
+| `npm test -- --project=api` | One layer: `api`, `ui` or `hybrid` |
+| `npm test -- --grep @smoke` | Quick check. `@critical` marks cases about wrong access or broken sales data. |
+| `npm run report` | Open the last HTML report |
+| `npm run typecheck` and `npm run lint` | Static checks, also run in CI |
+| `docker compose down --volumes` | Remove the instance and its data |
+
+EspoCRM runs at `http://127.0.0.1:8090`. The user name of the administrator is `admin`.
+
+## Settings
+
+Set these in `.env`, which git ignores. `npm run env:create` fills in the three passwords.
+
+| Variable | Purpose |
+|---|---|
+| `ESPOCRM_DB_PASSWORD` | Database password |
+| `ESPOCRM_ADMIN_PASSWORD` | Administrator password |
+| `ESPOCRM_USER_PASSWORD` | Password of the test Users |
+| `ESPOCRM_PORT` | Optional port, 8090 by default |
+
+Run `npm run app:reset` after you change one of them.
+
+**Two worktrees side by side:** give each worktree its own `.env` with a different `ESPOCRM_PORT`. Docker Compose names containers and volumes after the folder, so they stay separate. If both folders have the same name, also set a different `COMPOSE_PROJECT_NAME` in each `.env`. `npm run app:reset` stops without removing anything if the containers belong to another folder.
+
+## How it is built
+
+| Path | Content |
+|---|---|
+| `compose.yaml` | EspoCRM and MariaDB, used locally and in CI |
+| `tests/setup` | Creates the shared teams, roles, Users and login sessions, once per run |
+| `tests/api`, `tests/ui`, `tests/hybrid` | Tests by layer (`hybrid` has no tests yet) |
+| `src` | Page objects, API client and fixtures |
+| `docs` | Manual test documents |
+
+Login state and API credentials are saved in `.auth/`, which git ignores. Local reports and traces can contain passwords and local paths, so do not share them.
+
+EspoCRM is a separate project under the AGPLv3 licence. This repository only pulls its official image and contains none of its source code.

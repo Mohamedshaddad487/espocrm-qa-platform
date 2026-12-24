@@ -1,2 +1,10 @@
 .claude/
 .env
+node_modules/
+
+# Login state and API credentials created by the setup project
+.auth/
+
+# Playwright output
+playwright-report/
+test-results/
