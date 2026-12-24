@@ -39,14 +39,14 @@ An unknown key is also part of [P2](login-and-permissions.md#p2-request-without-
 | Type | Automated, API, in the `settings` project |
 | Status | Runs in CI |
 
-**Format:** the header `X-Hmac-Authorization` holds `apiKey:signature` in Base64. The signature is the HMAC-SHA-256 of the method, a space, a slash and the path, such as `GET /Lead`, as a hexadecimal number. The tests compute it themselves.
+**Format:** the header `X-Hmac-Authorization` holds `apiKey:signature` in Base64. The signature is the HMAC-SHA-256 of the method, a space, a slash and the path, such as `GET /Account`, as a hexadecimal number. The tests compute it themselves.
 
 **Why the `settings` project:** EspoCRM writes the secret key into its configuration, so these tests do not run next to others.
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| AUTH-24.1 | Happy path | As an API User whose role gives access to their own leads, create, change, read, list and delete a lead with signed requests. The list request has a query, which is not signed. | 200 each time. The lead has the API User as its creator, has the changed title and is in the list. After the deletion it answers 404. | [HMAC Authentication](https://docs.espocrm.com/development/api/) in the EspoCRM docs; query observed on 10.1.8 |
-| AUTH-24.2 | Negative | Change a lead with the secret key of another API User, with the signature of another method and of another path, with an unknown API key, and with the API key alone in `X-Api-Key`. Then send the right signature. | 401 five times, and the lead does not change. Then 200, and the title is saved. | Same docs; status observed |
+| AUTH-24.1 | Happy path | As an API User whose role gives access to their own accounts, create, change, read, list and delete an account with signed requests. The list request has a query, which is not signed. | 200 each time. The account has the API User as its creator, has the changed description and is in the list. After the deletion it answers 404. | [HMAC Authentication](https://docs.espocrm.com/development/api/) in the EspoCRM docs; query observed on 10.1.8 |
+| AUTH-24.2 | Negative | Change an account with the secret key of another API User, with the signature of another method and of another path, with an unknown API key, and with the API key alone in `X-Api-Key`. Then send the right signature. | 401 five times, and the account does not change. Then 200, and the description is saved. | Same docs; status observed |
 | AUTH-24.3 | Happy path, negative | Generate new keys as the administrator. Sign with both new keys, with both old ones, and with the new API key and the old secret key. | 200, 401 and 401 | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Tools/UserSecurity/ApiService.php) |
 | AUTH-24.4 | Negative | Sign a request, make the API User inactive, and make them active again | 200, then 401, then 200 | Observed on 10.1.8 |
 
