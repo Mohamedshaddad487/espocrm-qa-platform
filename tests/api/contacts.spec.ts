@@ -235,9 +235,10 @@ test('CON-03.2: with no primary entry the first one is primary, with two the las
     return [record.emailAddress, record.phoneNumber];
   };
 
-  for (const [primary, expected] of [
-    [false, [first, firstNumber]],
-    [true, [second, secondNumber]],
+  // `other` is the entry that is not primary after the create.
+  for (const [primary, expected, other] of [
+    [false, [first, firstNumber], 1],
+    [true, [second, secondNumber], 0],
   ] as const) {
     const { id } = await ok(await user.post('Contact', {
       headers: { 'X-Skip-Duplicate-Check': 'true' },
@@ -247,7 +248,6 @@ test('CON-03.2: with no primary entry the first one is primary, with two the las
     expect(await primaryOf(path)).toEqual(expected);
 
     // The same in an update, after the other entry was the primary one.
-    const other = primary ? 0 : 1;
     const swapped = {
       emailAddressData: [first, second].map((emailAddress, i) => ({ emailAddress, primary: i === other })),
       phoneNumberData: [firstNumber, secondNumber].map((phoneNumber, i) => ({
@@ -385,6 +385,8 @@ test('CON-04.2: each part of the address has a length limit', async ({ actAs, ap
   expect(await read(api, path)).toEqual(before);
 });
 
+type Names = { firstName: string; lastName: string; emailAddress: string };
+
 /** A 409 that names exactly the contact with this ID, and nothing else. */
 async function expectDuplicate(user: APIRequestContext, data: object, id: string): Promise<void> {
   const response = await user.post('Contact', { data });
@@ -481,9 +483,22 @@ test('CON-05.4: an existing contact can be given the name and email address of a
   expect(await read(user, `Contact/${id}`)).toMatchObject(data);
 });
 
-for (const same of ['name', 'email address']) {
+/** The values of a new contact that match an existing one, and the last name it would have. */
+const matching = [
+  {
+    same: 'name',
+    values: (existing: Names) => ({ firstName: existing.firstName, lastName: existing.lastName }),
+  },
+  {
+    same: 'email address',
+    values: (existing: Names, lastName: string) => ({ lastName, emailAddress: existing.emailAddress }),
+  },
+];
+
+for (const { same, values } of matching) {
   test(`CON-05.5: the ${same} of a contact that a User may not read is not reported`, { tag: '@critical' }, async ({
     actAs,
+    api,
     createRecord,
     uniqueName,
   }) => {
@@ -491,13 +506,12 @@ for (const same of ['name', 'email address']) {
     const { api: readsAll } = await actAs('contactEditor');
     const existing = { firstName: 'Ada', lastName: uniqueName('CON-05'), emailAddress: newEmail() };
     const { id } = await createRecord('Contact', existing);
-    const data =
-      same === 'name'
-        ? { firstName: existing.firstName, lastName: existing.lastName }
-        : { lastName: uniqueName('CON-05'), emailAddress: existing.emailAddress };
+    const data = values(existing, uniqueName('CON-05'));
 
     await expectDuplicate(readsAll, data, id);
+    const before = await idsNamed(api, data.lastName);
 
-    await ok(await ownOnly.post('Contact', { data }));
+    const saved = await ok(await ownOnly.post('Contact', { data }));
+    expect(await idsNamed(api, data.lastName)).toEqual([...before, saved.id].sort());
   });
 }
