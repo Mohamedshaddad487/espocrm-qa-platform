@@ -1,6 +1,7 @@
 import { test as setup } from '@playwright/test';
 import { apiKeyAuth, createRecord, openAdminApi, openApi, tokenAuth } from '../../src/api';
 import { createTestUser, type TestUser } from '../../src/builders';
+import { createExtraRoles } from '../../src/extra-roles';
 import { expect } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
 import { apiUserRole, mailUserRole, salesManagerRole, salespersonRole } from '../../src/roles';
@@ -54,6 +55,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
     authMethod: 'ApiKey',
     rolesIds: [apiUserRoleId],
   });
+  await createExtraRoles(admin);
   await admin.dispose();
 
   const apiKey = String(apiUser.apiKey);

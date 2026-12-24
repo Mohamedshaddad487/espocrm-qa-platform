@@ -1,0 +1,94 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { APIRequestContext } from '@playwright/test';
+import { createRecord } from './api';
+import { authDir } from './env';
+import { randomSuffix } from './names';
+import type { RoleDefinition } from './roles';
+
+// Roles that tests give to Users of their own. Each is created once per run, by the setup project.
+
+type Data = RoleDefinition['data'];
+const editor = { create: 'yes', read: 'all', edit: 'all' } as const;
+const full = { ...editor, delete: 'all' } as const;
+const change = { read: 'all', edit: 'all' } as const;
+const readOnly = { read: 'all', edit: 'no' } as const;
+const own = { read: 'own' } as const;
+const all = { read: 'all' } as const;
+const role = (data: Data): RoleDefinition => ({ data });
+
+const definitions = {
+  accountOwnRecords: role({ Account: { create: 'yes', read: 'own', edit: 'own', delete: 'own' } }),
+  accountFull: role({ Account: full }),
+  accountNoCreate: role({ Account: { ...full, create: 'no' } }),
+  accountNoRead: role({ Account: { ...full, read: 'no' } }),
+  accountNoEdit: role({ Account: { ...full, edit: 'no' } }),
+  accountNoDelete: role({ Account: { ...full, delete: 'no' } }),
+  accountEditor: role({ Account: editor }),
+  accountReadOnly: role({ Account: readOnly }),
+  accountEditsOwn: role({ Account: { read: 'all', edit: 'own' } }),
+  accountCreatorOwn: role({ Account: { create: 'yes', read: 'own' } }),
+  accountReader: role({ Account: all }),
+  caseFull: role({ Case: full }),
+  accountOwnReader: role({ Account: own }),
+  accountAndContactReader: role({ Account: all, Contact: all }),
+  /** The website can be read but not changed, and the SIC code is hidden. */
+  restrictedFields: {
+    data: { Account: editor },
+    fieldData: { Account: { website: { read: 'yes', edit: 'no' }, sicCode: { read: 'no', edit: 'no' } } },
+  },
+  noSicCode: { data: { Account: editor }, fieldData: { Account: { sicCode: { read: 'no', edit: 'no' } } } },
+  linker: role({ Account: change, Contact: change, Opportunity: change }),
+  noAccountEdit: role({ Account: readOnly, Contact: change }),
+  noContactEdit: role({ Account: change, Contact: readOnly }),
+  listLinker: role({ TargetList: editor, Contact: change }),
+  listReader: role({ TargetList: change, Contact: all }),
+  ownListLinker: role({ TargetList: { create: 'yes', read: 'own', edit: 'own' }, Contact: own }),
+  ownListEditor: role({ TargetList: { read: 'all', edit: 'own' }, Contact: change }),
+  opportunityAndAccountEditor: role({ Opportunity: editor, Account: editor }),
+  accountReadContactCreate: role({ Account: readOnly, Contact: { create: 'yes', read: 'all' } }),
+  leadAndAccountEditor: role({ Account: editor, Lead: editor }),
+  versionedTypes: role({
+    Account: editor,
+    Opportunity: editor,
+    Case: editor,
+    Task: editor,
+    KnowledgeBaseArticle: editor,
+    EmailTemplate: editor,
+  }),
+  emailReader: role({ Email: all }),
+  ownDocuments: role({ Document: { create: 'yes', read: 'own', edit: 'own' } }),
+  allDocumentsAndArticles: role({ Document: editor, KnowledgeBaseArticle: editor }),
+  accountStream: role({ Account: { read: 'own', edit: 'own', stream: 'own' } }),
+  accountStreamReader: role({ Account: { read: 'all', stream: 'all' } }),
+  documentReader: role({ Document: all }),
+  ownUser: role({ User: { read: 'own', edit: 'own' } }),
+} satisfies Record<string, RoleDefinition>;
+
+export type ExtraRole = keyof typeof definitions;
+
+const rolesFile = path.join(authDir, 'extra-roles.json');
+
+/** For the setup project: creates every role and saves the IDs. */
+export async function createExtraRoles(admin: APIRequestContext): Promise<void> {
+  const run = randomSuffix();
+  const ids: Record<string, string> = {};
+  for (const [name, definition] of Object.entries(definitions)) {
+    ids[name] = (await createRecord(admin, 'Role', { name: `${name} ${run}`, ...definition })).id;
+  }
+  mkdirSync(authDir, { recursive: true });
+  writeFileSync(rolesFile, JSON.stringify(ids, null, 2));
+}
+
+/** The ID of a role, as created by the last run of the setup project. */
+export function extraRoleId(name: ExtraRole): string {
+  let ids: Partial<Record<ExtraRole, string>> = {};
+  try {
+    ids = JSON.parse(readFileSync(rolesFile, 'utf8')) as typeof ids;
+  } catch {
+    // Reported below.
+  }
+  const id = ids[name];
+  if (!id) throw new Error(`There is no ID for the role "${name}" in ${path.basename(rolesFile)}. Run the setup project first.`);
+  return id;
+}
