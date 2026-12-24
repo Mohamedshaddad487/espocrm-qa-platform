@@ -1,5 +1,5 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
-import type { EspoRecord } from '../../src/api';
+import { validationFailure, type EspoRecord } from '../../src/api';
 import type { TestUser } from '../../src/builders';
 import { extraRoleId, type ExtraRole } from '../../src/extra-roles';
 import { expect, test as base } from '../../src/fixtures';
@@ -60,3 +60,31 @@ export function stableFields(record: EspoRecord): Record<string, unknown> {
   }
   return stable;
 }
+
+/** A 400 that names the field and the broken rule. */
+export async function expectInvalid(response: APIResponse, field: string, rule: string): Promise<void> {
+  await expect(response).toHaveStatus(400);
+  expect(await response.json()).toMatchObject(validationFailure(field, rule));
+}
+
+/** The IDs of the records whose `attribute` starts with `prefix`, sorted so that they can be compared. */
+export async function idsStarting(
+  client: APIRequestContext,
+  entityType: string,
+  attribute: string,
+  prefix: string,
+): Promise<string[]> {
+  const query = where('startsWith', attribute, prefix).toString();
+  const { list } = await read<Page>(client, `${entityType}?${query}&select=id&maxSize=50`);
+  return list.map(({ id }) => id).sort();
+}
+
+/** The data of several email addresses. The first is the primary one. */
+export const emails = (...list: string[]) => ({
+  emailAddressData: list.map((emailAddress, i) => ({ emailAddress, primary: i === 0 })),
+});
+
+/** The data of several phone numbers, each with its type. The first is the primary one. */
+export const phones = (...list: [string, string][]) => ({
+  phoneNumberData: list.map(([phoneNumber, type], i) => ({ phoneNumber, type, primary: i === 0 })),
+});

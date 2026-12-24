@@ -4,6 +4,15 @@ import { chooseOption } from './dropdown';
 /** How a value gets into a field of a form. `text` covers every plain input and text area. */
 export type FieldKind = 'text' | 'choice' | 'amount' | 'email' | 'phone';
 
+/** Every request that could save something, whatever its address. */
+export function writesOf(page: Page): string[] {
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET') writes.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  return writes;
+}
+
 /**
  * What the page of a saved record and its form have in common for every entity type.
  *
@@ -21,6 +30,8 @@ export abstract class RecordPage<Field extends string> {
   readonly savedMessage: Locator;
   /** The buttons at the top of the page of a saved record, with the "..." menu. */
   readonly recordActions: Locator;
+  /** The warning about existing records that match the new one. */
+  readonly duplicateDialog: Locator;
 
   /** `fields` names the fields of the form that tests fill in, by their EspoCRM name. */
   constructor(
@@ -32,6 +43,7 @@ export abstract class RecordPage<Field extends string> {
     this.saveButton = page.getByRole('button', { name: 'Save', exact: true });
     this.savedMessage = page.getByText('Saved', { exact: true });
     this.recordActions = page.locator('.record-buttons');
+    this.duplicateDialog = page.getByRole('dialog').filter({ hasText: 'might already exist' });
   }
 
   async goto(id: string): Promise<void> {

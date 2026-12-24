@@ -4,6 +4,7 @@ import { expect, test as base } from '../../src/fixtures';
 import { randomSuffix, uniquePhoneNumber } from '../../src/names';
 import { AccountPage, addressParts } from '../../src/pages/account-page';
 import { ListPage } from '../../src/pages/list-page';
+import { writesOf } from '../../src/pages/record-page';
 import { read, where, type Page as Records } from '../api/rest-support';
 
 const test = base.extend<{
@@ -20,15 +21,6 @@ const test = base.extend<{
 });
 
 const savedAccountUrl = /#Account\/view\/(\w+)$/;
-
-/** Every request that could save something, whatever its address. */
-function writesOf(page: Page): string[] {
-  const writes: string[] = [];
-  page.on('request', (request) => {
-    if (request.method() !== 'GET') writes.push(`${request.method()} ${new URL(request.url()).pathname}`);
-  });
-  return writes;
-}
 
 test('ACC-01.4: create an account with only a name, change it and remove it in the UI', async ({
   openAs,
