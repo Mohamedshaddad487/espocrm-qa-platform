@@ -1,8 +1,8 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import type { EspoRecord } from '../../src/api';
 import type { TestUser } from '../../src/builders';
+import { extraRoleId, type ExtraRole } from '../../src/extra-roles';
 import { expect, test as base } from '../../src/fixtures';
-import { loadRoleIds, type ApiRole } from './api-roles';
 
 export interface Actor {
   api: APIRequestContext;
@@ -10,13 +10,12 @@ export interface Actor {
 }
 
 export const test = base.extend<{
-  /** A new regular User with one of the roles of `api-roles.ts`, and no other rights. */
-  actAs: (role: ApiRole) => Promise<Actor>;
+  /** A new regular User with one of the roles of `src/extra-roles.ts`, and no other rights. */
+  actAs: (role: ExtraRole) => Promise<Actor>;
 }>({
   actAs: async ({ createUser, apiAs }, use) => {
-    const roleIds = loadRoleIds();
     await use(async (role) => {
-      const user = await createUser({ rolesIds: [roleIds[role]] });
+      const user = await createUser({ rolesIds: [extraRoleId(role)] });
       return { user, api: await apiAs(user) };
     });
   },

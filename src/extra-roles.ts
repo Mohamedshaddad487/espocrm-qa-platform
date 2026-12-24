@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { authDir } from '../../src/env';
-import type { RoleDefinition } from '../../src/roles';
+import type { APIRequestContext } from '@playwright/test';
+import { createRecord } from './api';
+import { authDir } from './env';
+import { randomSuffix } from './names';
+import type { RoleDefinition } from './roles';
 
-/** Where `tests/setup/api-roles.setup.ts` saves the ID of each role. */
-export const apiRolesFile = path.join(authDir, 'api-roles.json');
+// Roles that tests give to Users of their own. Each is created once per run, by the setup project.
 
 type Data = RoleDefinition['data'];
 const editor = { create: 'yes', read: 'all', edit: 'all' } as const;
@@ -15,8 +17,7 @@ const own = { read: 'own' } as const;
 const all = { read: 'all' } as const;
 const role = (data: Data): RoleDefinition => ({ data });
 
-/** The roles of the API record tests. Each is created once per run and given to new Users. */
-export const apiRoles = {
+const definitions = {
   accountOwnRecords: role({ Account: { create: 'yes', read: 'own', edit: 'own', delete: 'own' } }),
   accountFull: role({ Account: full }),
   accountNoCreate: role({ Account: { ...full, create: 'no' } }),
@@ -28,6 +29,7 @@ export const apiRoles = {
   accountEditsOwn: role({ Account: { read: 'all', edit: 'own' } }),
   accountCreatorOwn: role({ Account: { create: 'yes', read: 'own' } }),
   accountReader: role({ Account: all }),
+  caseFull: role({ Case: full }),
   accountOwnReader: role({ Account: own }),
   accountAndContactReader: role({ Account: all, Contact: all }),
   /** The website can be read but not changed, and the SIC code is hidden. */
@@ -63,8 +65,30 @@ export const apiRoles = {
   ownUser: role({ User: { read: 'own', edit: 'own' } }),
 } satisfies Record<string, RoleDefinition>;
 
-export type ApiRole = keyof typeof apiRoles;
+export type ExtraRole = keyof typeof definitions;
 
-export function loadRoleIds(): Record<ApiRole, string> {
-  return JSON.parse(readFileSync(apiRolesFile, 'utf8')) as Record<ApiRole, string>;
+const rolesFile = path.join(authDir, 'extra-roles.json');
+
+/** For the setup project: creates every role and saves the IDs. */
+export async function createExtraRoles(admin: APIRequestContext): Promise<void> {
+  const run = randomSuffix();
+  const ids: Record<string, string> = {};
+  for (const [name, definition] of Object.entries(definitions)) {
+    ids[name] = (await createRecord(admin, 'Role', { name: `${name} ${run}`, ...definition })).id;
+  }
+  mkdirSync(authDir, { recursive: true });
+  writeFileSync(rolesFile, JSON.stringify(ids, null, 2));
+}
+
+/** The ID of a role, as created by the last run of the setup project. */
+export function extraRoleId(name: ExtraRole): string {
+  let ids: Partial<Record<ExtraRole, string>> = {};
+  try {
+    ids = JSON.parse(readFileSync(rolesFile, 'utf8')) as typeof ids;
+  } catch {
+    // Reported below.
+  }
+  const id = ids[name];
+  if (!id) throw new Error(`There is no ID for the role "${name}" in ${path.basename(rolesFile)}. Run the setup project first.`);
+  return id;
 }
