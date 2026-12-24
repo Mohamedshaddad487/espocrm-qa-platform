@@ -378,25 +378,21 @@ test.describe('Password mails', { tag: '@mail' }, () => {
       await expect(await useLink(link, password)).toHaveStatus(200);
     });
 
-    for (const { caseId, setting, refused, allowed } of [
+    for (const { title, setting, refused, allowed } of [
       {
-        caseId: 'AUTH-16.2',
+        title: 'AUTH-16.2: with recovery off for administrators, the other Users still get a link',
         setting: 'passwordRecoveryForAdminDisabled',
         refused: ['admin'],
         allowed: ['regular', 'portal'],
       },
       {
-        caseId: 'AUTH-16.3',
+        title: 'AUTH-16.3: with recovery off for internal Users, only a portal User gets a link',
         setting: 'passwordRecoveryForInternalUsersDisabled',
         refused: ['regular', 'admin'],
         allowed: ['portal'],
       },
     ] as const) {
-      test(`${caseId}: ${setting} refuses ${refused.join(' and ')} Users only`, async ({
-        admin,
-        createRecipient,
-        requestLink,
-      }) => {
+      test(title, async ({ admin, createRecipient, requestLink }) => {
         await expect(await admin.put('Settings', { data: { [setting]: true } })).toHaveStatus(200);
         for (const type of allowed) {
           const user = await createRecipient(type);

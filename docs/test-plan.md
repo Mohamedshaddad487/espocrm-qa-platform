@@ -16,7 +16,7 @@ The other modules are planned but not tested yet. The [coverage matrix](coverage
 ## Approach
 
 - Tests check EspoCRM only through the REST API and the web UI. Nothing in EspoCRM is mocked and the database is never read. The only stand-in is a small local server that answers like GitHub, for the tests of the coverage check. The rest of the framework is tested only through a running EspoCRM. This check has separate tests because it decides whether a ticket may close, and a gap that it misses would look like a pass.
-- Three things go through Docker instead: tests run background jobs with EspoCRM's own console command, one test looks at the health check of the container, and the test of the login lockout sets the limit of failed logins and logs in from a second container.
+- Four things go through Docker instead: tests run background jobs with EspoCRM's own console command, one test looks at the health check of the container, the test of the login lockout sets the limit of failed logins and logs in from a second container, and one test shortens the time of a password link.
 - API tests cover rules and limits. UI tests cover what a person sees. Hybrid tests act in one layer and check in the other.
 - Permission checks act as regular Users with the role under test. An API User with wide access only prepares data.
 - A denial is proved by the refused request **and** by the record staying unchanged.
@@ -45,7 +45,7 @@ A system-wide setting affects every User at once: authentication, currency, the 
 
 1. Put the test in `tests/settings`. The `settings` project starts only after all `api`, `ui` and `hybrid` tests have finished, retries included, and runs one test at a time with any number of workers. Change the setting in the test or in `beforeEach`, not in `beforeAll`: the settings are checked before each test, and a change from `beforeAll` fails that check.
 2. Everything in **Administration > Settings** and similar pages that EspoCRM returns from `GET Settings` is restored for you after each test, also when the test fails or times out. It gets the values that `setup` read at the start of the run. If that does not work, the test fails, and so does every settings test after it.
-3. Restore everything else yourself, in the teardown of a fixture, and check that it worked. This covers passwords, which EspoCRM never returns, and changes outside the settings, such as entity types, fields, layouts, labels and pipelines. It covers config parameters that `GET Settings` leaves out, such as the limit of failed logins: `setLoginLimit` in `src/config.ts` changes it. It also covers exchange rates: EspoCRM keeps the rate of a currency that is no longer in the list, and uses it again when the currency comes back. Code at the end of a test does not run when the test fails.
+3. Restore everything else yourself, in the teardown of a fixture, and check that it worked. This covers passwords, which EspoCRM never returns, and changes outside the settings, such as entity types, fields, layouts, labels and pipelines. It covers config parameters that `GET Settings` leaves out, such as the limit of failed logins and the time of a password link: `src/config.ts` has a function for each. It also covers exchange rates: EspoCRM keeps the rate of a currency that is no longer in the list, and uses it again when the currency comes back. Code at the end of a test does not run when the test fails.
 4. Never lock out the administrator, because the restore logs in as `admin` with the password. For example, a test of the IP address restriction must put the administrator on the list of excluded Users in the same request. EspoCRM blocks repeated failed logins by IP address, so a test that causes a block sends them from a container with its own address, as M1 does.
 5. Do not tag these tests `@smoke` or `@critical`. Playwright runs all other tests in full before a settings test, so one tag would turn the quick check into a full run.
 
@@ -55,7 +55,7 @@ Teams, roles and Users are not system-wide settings. The shared ones are created
 
 **If a parallel test fails**, Playwright does not start the settings tests. The run is red and lists them as "did not run", so this never looks like a pass. They are left out on purpose: the run has to be repeated anyway. A test that passes on retry does not stop them.
 
-**If a run is killed**, nothing can restore the setting. Run `npm run app:reset` before the next run. Nothing reports a limit of failed logins that is still low, but it could block the address of all tests. CI always starts from a new instance.
+**If a run is killed**, nothing can restore the setting. Run `npm run app:reset` before the next run. Nothing reports a config parameter that is still changed: a low limit of failed logins could block the address of all tests, and a password link could expire too soon. CI always starts from a new instance.
 
 ## Tests that run a background job
 
@@ -67,7 +67,7 @@ EspoCRM leaves some work to background jobs, for example fetching mail, sending 
 
 The job `AuthTokenControl` can end the sessions of every User, also those of the shared Users. `endExpiredSessions` in `tests/settings/sessions.spec.ts` runs it and then logs the shared Users in again.
 
-`bin/command app-info --jobs` in the container lists the names. `ProcessJobGroup` and the `ProcessJobQueue` jobs are part of the scheduler and not meant to be run this way.
+`bin/command app-info --jobs` in the container lists the names. `ProcessJobGroup` and the `ProcessJobQueue` jobs are part of the scheduler. Each of the queue jobs runs the waiting jobs of one queue whose time has come. Run one only for a job that EspoCRM plans for later by itself and that has no name of its own, as AUTH-15.4 does.
 
 ## Tests that need mail
 
@@ -77,6 +77,8 @@ The mail server is a [GreenMail](https://greenmail-mail-test.github.io/greenmail
 2. Put the test in the project that fits its layer. If it changes a system-wide setting, such as the system's own outgoing address, it goes in `tests/settings`.
 3. Use a mailbox of your own. `createMailUser` in `src/fixtures.ts` gives you a User with a mailbox and an Email Account in EspoCRM.
 4. Wait for a message with `waitForMessage`, never for a fixed time.
+5. A test of mail that EspoCRM sends by itself, such as a password link, calls `setUpSystemMail` first. A new instance has no outgoing mail. It changes a system-wide setting, so the test goes in `tests/settings`.
+6. A link or a password in a mail is a secret, and the CI log and the report are public. Never use one in a title, in `expect` or in `page.goto`: compare a status or a number instead.
 
 EspoCRM refuses mail servers in a private network unless their host and port are in the config parameter [`emailServerAllowedAddressList`](https://docs.espocrm.com/administration/config-params/). `npm run app:reset` puts only the SMTP and the IMAP address of the mail server there.
 

@@ -8,6 +8,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 |---|---|
 | Login | Valid and wrong passwords in the UI, API requests without valid credentials, and the block of an IP address after too many failed logins |
 | Sessions | The login form, inactive and unknown Users, logout, each time limit of sessions on its own, one session per User, sessions that end while a page is open, and ending all sessions of a User |
+| Passwords | Changing the own password, each strength rule, recovery by email with its switches, and a link or a generated password from the administrator |
 | Roles and permissions | Which leads a Salesperson and a Sales Manager can see, edit and delete |
 | Leads | Creating a lead, the required name and the length limits of names |
 | Lead conversion | Converting a lead to an account, a contact and an opportunity, the refusal when a create permission is missing, and a second attempt to convert the same lead |
@@ -17,7 +18,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 Every test case is automated and runs in CI. All other features are planned. Each of them will be automated, or excluded with a reason. The [coverage matrix](docs/coverage-matrix.md#all-rows) lists every feature with its ticket, test cases and state.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
-- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [login form and sessions](docs/test-cases/sessions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
+- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [login form and sessions](docs/test-cases/sessions.md), [passwords](docs/test-cases/passwords.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
 - [Coverage matrix](docs/coverage-matrix.md): every feature with its ticket, test cases and state, and how to update it
 - [Traceability matrix](docs/traceability-matrix.md): the requirements of the first version, with their sources
 - [Bug report format](docs/bug-report-format.md)
