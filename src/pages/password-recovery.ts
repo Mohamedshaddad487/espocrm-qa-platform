@@ -35,7 +35,7 @@ export class RecoveryDialog {
 export class NewPasswordPage {
   readonly submitButton: Locator;
   readonly changedMessage: Locator;
-  /** Instead of the form, for a link that was used or has expired. */
+  /** Instead of the form, for a link that was used. */
   readonly notFoundMessage: Locator;
   /** After the change. It leads to the login page. */
   readonly loginLink: Locator;

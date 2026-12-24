@@ -1,8 +1,8 @@
-import { logInStatus, requestToken } from '../../src/api';
+import { requestToken } from '../../src/api';
 import { env } from '../../src/env';
 import { expect, test } from '../../src/fixtures';
 import { newPassword } from '../../src/names';
-import { expectOldPassword } from '../../src/passwords';
+import { expectNewPassword, expectOldPassword } from '../../src/passwords';
 
 // These tests change passwords, so they use only new Users and never the administrator.
 const path = 'UserSecurity/password';
@@ -14,8 +14,7 @@ for (const type of ['regular', 'portal', 'admin'] as const) {
     const password = newPassword();
 
     await expect(await api.put(path, { data: { currentPassword: env.userPassword, password } })).toHaveStatus(200);
-    expect(await logInStatus(user.userName, password, user.portalId)).toBe(200);
-    expect(await logInStatus(user.userName, env.userPassword, user.portalId)).toBe(401);
+    await expectNewPassword(user, password);
   });
 }
 
@@ -37,7 +36,7 @@ test('AUTH-12.2: the change needs the current password', async ({ apiAs, createU
 
   // The same request works with the current password.
   await expect(await api.put(path, { data: { password, currentPassword: env.userPassword } })).toHaveStatus(200);
-  expect(await logInStatus(user.userName, password)).toBe(200);
+  await expectNewPassword(user, password);
 });
 
 test('AUTH-12.3: a User who may edit the own record cannot set a password without the current one', async ({
@@ -64,7 +63,7 @@ test('AUTH-12.3: a User who may edit the own record cannot set a password withou
 
   // The same request works for the administrator.
   await expect(await admin.put(`User/${other.id}`, { data: { password } })).toHaveStatus(200);
-  expect(await logInStatus(other.userName, password)).toBe(200);
+  await expectNewPassword(other, password);
 });
 
 test('AUTH-12.4: a password can have 150 characters and not more', async ({ apiAs, createUser }) => {
@@ -78,7 +77,7 @@ test('AUTH-12.4: a password can have 150 characters and not more', async ({ apiA
 
   const longest = newPassword(150);
   await expect(await change(longest)).toHaveStatus(200);
-  expect(await logInStatus(user.userName, longest)).toBe(200);
+  await expectNewPassword(user, longest);
 });
 
 test('AUTH-12.5: the change ends the open sessions of the User', async ({ apiAs, createUser }) => {

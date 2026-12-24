@@ -4,7 +4,7 @@ import { env } from '../../src/env';
 import { expect, test } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
 import { UserPage } from '../../src/pages/user-page';
-import { expectOldPassword } from '../../src/passwords';
+import { expectNewPassword, expectOldPassword } from '../../src/passwords';
 import { readSettings } from '../../src/settings';
 
 // Create the Users before a rule is on: it would count for `env.userPassword` too.
@@ -39,11 +39,11 @@ for (const { rule, setting, below, atLimit } of [
     await expectWeak(await change(below));
     await expectOldPassword(user, below);
     await expect(await change(atLimit)).toHaveStatus(200);
-    expect(await logInStatus(user.userName, atLimit)).toBe(200);
+    await expectNewPassword(user, atLimit);
   });
 }
 
-test('AUTH-13.2: the rules also count for a portal User and for the administrator', async ({
+test('AUTH-13.2: the length also counts for a portal User and for the administrator', async ({
   admin,
   apiAs,
   createUser,
@@ -62,13 +62,13 @@ test('AUTH-13.2: the rules also count for a portal User and for the administrato
   await expectWeak(await changeOwn(weak));
   await expectOldPassword(portalUser, weak);
   await expect(await changeOwn(strong)).toHaveStatus(200);
-  expect(await logInStatus(portalUser.userName, strong, portalUser.portalId)).toBe(200);
+  await expectNewPassword(portalUser, strong);
 
   const changeForUser = (password: string) => admin.put(`User/${user.id}`, { data: { password } });
   await expectWeak(await changeForUser(weak));
   await expectOldPassword(user, weak);
   await expect(await changeForUser(strong)).toHaveStatus(200);
-  expect(await logInStatus(user.userName, strong)).toBe(200);
+  await expectNewPassword(user, strong);
 
   const create = (password: string) =>
     admin.post('User', { data: { type: 'regular', userName, lastName: userName, password } });
@@ -116,5 +116,5 @@ test('AUTH-13.4: the dialog names the broken rule and sends nothing', async ({ a
   await userPage.changePassword({ current: env.userPassword, password: 'abcdefghij' });
   await expect(userPage.passwordChangedMessage).toBeVisible();
   expect(requests).toEqual(['PUT']);
-  expect(await logInStatus(user.userName, 'abcdefghij')).toBe(200);
+  await expectNewPassword(user, 'abcdefghij');
 });

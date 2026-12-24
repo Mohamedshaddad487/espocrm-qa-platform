@@ -5,7 +5,7 @@ Changing a password, the rules for a strong one, recovery with **Forgot Password
 **Rules for all cases:**
 
 - **Data:** every test creates its own Users. No test uses a shared User or changes the password of the `admin` User. Where a case is about administrators, it creates another User of the type Admin.
-- **Check of a password:** a password works when the login with it answers 200, and does not when it answers 401. After a change, the new password works and the old one does not. After a refusal, it is the other way round.
+- **Check of a password:** a password works when the login with it answers 200, and does not when it answers 401. The check of a change is that the new password works and the old one does not. The check of a refusal is the other way round.
 - **Mail:** a new instance has no outgoing mail. The tests of AUTH-14 to AUTH-17 give EspoCRM a group email account on the [test mail server](../test-plan.md#tests-that-need-mail) and set its address as the system's own. They read each mail from that server.
 - **Secrets:** no test title, message of a check or address in the report has a link, its ID or a password that EspoCRM generated.
 
@@ -72,14 +72,14 @@ That only the administrator can change settings is covered by [ENV-04.3](environ
 | Type | Automated, UI and API, in the `settings` project |
 | Status | Runs in CI |
 
-**How it works:** EspoCRM plans a background job that removes the link when its time is over. No job runs here by itself, so the test runs the queue of these jobs. The time is the config parameter `passwordRecoveryRequestLifetime`. AUTH-15.3 checks the planned time of the default, and AUTH-15.4 waits for a time of 10 seconds.
+**Time of the link:** EspoCRM plans a background job for the end of this time. Jobs run here [only when a test starts them](../test-plan.md#tests-that-run-a-background-job), so AUTH-15.4 runs the job queue. It sets the time to 10 seconds with the config parameter `passwordRecoveryRequestLifetime`. AUTH-15.3 checks the default as the planned time of the job.
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | AUTH-15.1 | Happy path, negative, roles | For a regular User, a portal User and an administrator, set a new password with the ID in the link (`POST User/changePasswordByRequest`). Send the request again with another password. | 200. The new password works, and the old one does not. Then 404, and the password stays. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Tools/UserSecurity/Password/Service.php); status observed |
 | AUTH-15.2 | Negative | Send the request with an unknown ID, without the ID, without a password, with a password that breaks a strength rule, and with one of 151 characters. Then send the right data. | 404, 400, 400, 403 and 403. The old password still works. Then 200, so the link was not used up. | Same source; status observed |
-| AUTH-15.3 | Happy path | Request a link and read the job that will remove it | The job is planned 3 hours after the request | [Config parameters](https://docs.espocrm.com/administration/config-params/) in the EspoCRM docs |
-| AUTH-15.4 | Boundary, negative | Set the time to 10 seconds and request a link. Run the jobs at once, and again until the link is gone. Request a new link and use it. | At once, the link still works. It is gone no earlier than after 10 seconds: 404, and the old password still works. The new link works. | Same docs; status observed |
+| AUTH-15.3 | Happy path | Request a link and read the time of its job | 3 hours after the request | [Config parameters](https://docs.espocrm.com/administration/config-params/) in the EspoCRM docs |
+| AUTH-15.4 | Boundary, negative | Set the time to 10 seconds and request a link. Run the job queue and use the link, before and after the time is over. Request a new link and use it. | Before: the link works. After: 404, and the old password still works. The new link works. | Same docs; status observed |
 | AUTH-15.5 | Happy path | Log in, request a link and set a new password with it | The session is alive after the request and has ended after the change | Same source as AUTH-15.1; status observed |
 | AUTH-15.6 | Happy path, negative | Select the link in a browser. Confirm the new password with another text, then with the same one. Select **Login** and log in. Select the link again. | "not confirmed properly", and the old password still works. Then "Password has been changed." and the login works. The link then shows that the request is not found, and no form. | Observed on 10.1.8 |
 
@@ -87,7 +87,7 @@ That only the administrator can change settings is covered by [ENV-04.3](environ
 
 | | |
 |---|---|
-| Requirement | The administrator can turn recovery off for everyone, for administrators, or for internal Users, and can have EspoCRM give the same status, body and message for a wrong address as for the right one |
+| Requirement | The administrator can turn recovery off for everyone, for administrators, or for internal Users, and can have the form show the same message for a wrong address as for the right one |
 | Design technique | Decision table: switch and type of the User |
 | Type | Automated, UI and API, in the `settings` project |
 | Status | Runs in CI |
@@ -120,11 +120,11 @@ That only the administrator can change settings is covered by [ENV-04.3](environ
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| AUTH-17.1 | Happy path, roles | As the administrator, send `POST UserSecurity/password/recovery` for a regular User, a portal User and another administrator. Set a password with the link in the mail. | 200, and the old password works until the link is used. Then the new one works and the old one does not. The job that removes the link is planned 2 days after the request. | [Existing users](https://docs.espocrm.com/administration/passwords/) and [config parameters](https://docs.espocrm.com/administration/config-params/) in the EspoCRM docs |
+| AUTH-17.1 | Happy path, roles | As the administrator, send `POST UserSecurity/password/recovery` for a regular User, a portal User and another administrator. Set a password with the link in the mail. | 200, and the old password works until the link is used. Then the new one works and the old one does not. The job of the link is planned 2 days after the request. | [Existing users](https://docs.espocrm.com/administration/passwords/) and [config parameters](https://docs.espocrm.com/administration/config-params/) in the EspoCRM docs |
 | AUTH-17.2 | Happy path, roles | Set the length of generated passwords to 14. Send `POST UserSecurity/password/generate` for the same types of Users. | 200. The mail has a password of 14 characters, which works. The old one does not. | [Existing users](https://docs.espocrm.com/administration/passwords/) in the EspoCRM docs; length: [setting in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/i18n/en_US/Settings.json) |
 | AUTH-17.3 | Roles, negative | Send both requests as a regular User whose role can read the User, as a portal User, and without a login. Then send them as the administrator. | 403, 403 and 401. No mail, and the old password still works. Then 200 and two mails. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Tools/UserSecurity/Password/Service.php): administrators only; status observed |
-| AUTH-17.4 | Negative | Send both requests for an unknown User, without a User, and for a User without an address. Send a link to an inactive User, make the User active, and send it again. | 404, 400 and a refusal. The User without an address keeps the old password. 403 and no mail for the inactive User, then 200. | Same source; status observed |
-| AUTH-17.5 | Negative | Take the system's own address away, so that EspoCRM has no outgoing mail. Send both requests. | Both are refused, there is no mail, and the old password still works | Same source |
+| AUTH-17.4 | Negative | Send both requests for an unknown User, without a User, and for a User without an address. Give this User an address and send both again. Send a link to an inactive User, make the User active, and send it again. | 404 for the unknown User and 400 without one. For the User without an address, a refusal with that reason, and the old password still works. 200 for the same User with an address. 403 and no mail for the inactive User, then 200. | Same source; status observed |
+| AUTH-17.5 | Negative | Take the system's own address away, so that EspoCRM has no outgoing mail. Send both requests. Set up the mail again and repeat. | Both are refused with that reason, there is no mail, and the old password still works. Then 200 and two mails. | Same source |
 | AUTH-17.6 | Happy path | As the administrator, open the page of a User and select **Send Password Change Link** and **Send**, then **Generate New Password** and **Yes**. Open the menu on the page of a User without an address. | One mail with a link and one with a password, which works. For the User without an address, the menu has neither. | Observed on 10.1.8 |
 
 **Boundaries:** the length of a generated password is one value here. Its limits are those of the setting.

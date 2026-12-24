@@ -1,5 +1,5 @@
-import type { APIRequestContext } from '@playwright/test';
-import { logInStatus, openApi, readJson } from '../../src/api';
+import type { APIRequestContext, APIResponse } from '@playwright/test';
+import { describeResponse, logInStatus, openApi, readJson } from '../../src/api';
 import type { TestUser } from '../../src/builders';
 import { setRecoveryLinkLifetime } from '../../src/config';
 import { env } from '../../src/env';
@@ -10,7 +10,7 @@ import { newPassword } from '../../src/names';
 import { LoginPage } from '../../src/pages/login-page';
 import { NewPasswordPage, RecoveryDialog } from '../../src/pages/password-recovery';
 import { UserPage } from '../../src/pages/user-page';
-import { expectOldPassword } from '../../src/passwords';
+import { expectNewPassword, expectOldPassword } from '../../src/passwords';
 
 // The report and the log of CI are public. So no link, request ID or generated password may be the
 // subject of an `expect` or part of a title: compare a status, a number or an origin instead.
@@ -87,11 +87,6 @@ function startPath({ portalId }: TestUser): string {
 
 async function mailCount(address: string): Promise<number> {
   return (await readMessages(address)).length;
-}
-
-async function expectNewPassword({ userName, portalId }: TestUser, password: string): Promise<void> {
-  expect(await logInStatus(userName, password, portalId), 'login with the new password').toBe(200);
-  expect(await logInStatus(userName, env.userPassword, portalId), 'login with the old password').toBe(401);
 }
 
 /** In how many hours EspoCRM will remove the link that was requested last. */
@@ -277,7 +272,7 @@ test.describe('Password mails', { tag: '@mail' }, () => {
         useLink,
       }) => {
         testWithShortLifetime.setTimeout(90_000);
-        // EspoCRM removes a link with a job that waits in this queue until the time of the link is over.
+        // The job that EspoCRM planned for the end of the time waits in this queue.
         const removeExpiredLinks = () => runJob('ProcessJobQueueQ1');
         // First the waiting jobs of other tests, so that they take no time later.
         await removeExpiredLinks();
@@ -350,7 +345,7 @@ test.describe('Password mails', { tag: '@mail' }, () => {
   });
 
   test.describe('AUTH-16: recovery switches', () => {
-    test('AUTH-16.1: with recovery off, nobody gets a link or can use one', async ({
+    test('AUTH-16.1: with recovery off, a request is refused for every type of User, and so is an open link', async ({
       admin,
       createRecipient,
       requestLink,
@@ -410,7 +405,7 @@ test.describe('Password mails', { tag: '@mail' }, () => {
       });
     }
 
-    test('AUTH-16.4: with exposure prevented, a wrong address gets the same answer as the right one', async ({
+    test('AUTH-16.4: with exposure prevented, wrong data is answered with 200 and sends no mail', async ({
       admin,
       createRecipient,
       requestLink,
@@ -422,7 +417,7 @@ test.describe('Password mails', { tag: '@mail' }, () => {
       await expect(await requestLink(wrongAddress)).toHaveStatus(404);
 
       await expect(await admin.put('Settings', { data: { passwordRecoveryNoExposure: true } })).toHaveStatus(200);
-      // EspoCRM takes three seconds for each answer, so ask at the same time.
+      // At the same time, to keep the test short.
       const answers = await Promise.all([user, wrongAddress, unknownUser].map(requestLink));
       // The same User again, while the first link still works.
       answers.push(await requestLink(user));
@@ -456,6 +451,12 @@ test.describe('Password mails', { tag: '@mail' }, () => {
   test.describe('AUTH-17: the administrator sends a link or a password', () => {
     const sendLink = 'UserSecurity/password/recovery';
     const generate = 'UserSecurity/password/generate';
+
+    /** A refusal whose reason names what is missing, so that it is not about something else. */
+    async function expectRefusal(response: APIResponse, missing: string): Promise<void> {
+      expect(response.ok(), await describeResponse(response)).toBe(false);
+      expect(response.headers()['x-status-reason']).toContain(missing);
+    }
 
     /** The password in the newest mail with one. */
     async function receivedPassword(address: string, type: UserType): Promise<string> {
@@ -540,9 +541,14 @@ test.describe('Password mails', { tag: '@mail' }, () => {
 
       const noAddress = await createUser();
       for (const path of [sendLink, generate]) {
-        expect((await admin.post(path, { data: { id: noAddress.id } })).ok()).toBe(false);
+        await expectRefusal(await admin.post(path, { data: { id: noAddress.id } }), 'email address');
       }
       await expectOldPassword(noAddress);
+      // The same requests work when the User has an address.
+      await readJson(await admin.put(`User/${noAddress.id}`, { data: { emailAddress: uniqueAddress() } }));
+      for (const path of [sendLink, generate]) {
+        await expect(await admin.post(path, { data: { id: noAddress.id } })).toHaveStatus(200);
+      }
 
       const inactive = await createRecipient('regular');
       await readJson(await admin.put(`User/${inactive.id}`, { data: { isActive: false } }));
@@ -554,15 +560,20 @@ test.describe('Password mails', { tag: '@mail' }, () => {
 
     test('AUTH-17.5: both are refused while EspoCRM has no outgoing mail', async ({ admin, createRecipient }) => {
       const user = await createRecipient('regular');
-      const control = await createRecipient('regular');
-      await expect(await admin.post(generate, { data: { id: control.id } })).toHaveStatus(200);
       await expect(await admin.put('Settings', { data: { outboundEmailFromAddress: null } })).toHaveStatus(200);
 
       for (const path of [sendLink, generate]) {
-        expect((await admin.post(path, { data: { id: user.id } })).ok()).toBe(false);
+        await expectRefusal(await admin.post(path, { data: { id: user.id } }), 'SMTP');
       }
       expect(await mailCount(user.address)).toBe(0);
       await expectOldPassword(user);
+
+      // The same requests work when EspoCRM has outgoing mail again.
+      await setUpSystemMail(admin);
+      for (const path of [sendLink, generate]) {
+        await expect(await admin.post(path, { data: { id: user.id } })).toHaveStatus(200);
+      }
+      expect(await mailCount(user.address)).toBe(2);
     });
 
     test('AUTH-17.6: the administrator sends both from the page of the User', async ({
