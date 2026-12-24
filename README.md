@@ -29,10 +29,14 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | ENV-03 | The instance counts as ready only when its API answers | API |
 | ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |
 | ENV-05 | The test data builders for records, roles, Users and portal Users work | API |
+| ENV-06 | The check of the coverage matrix finds rows without a final state and other gaps | Command line |
+
+All other features are planned. The [coverage matrix](docs/coverage-matrix.md) lists every one with its ticket and state.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
 - Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
-- [Traceability matrix](docs/traceability-matrix.md)
+- [Coverage matrix](docs/coverage-matrix.md): every feature with its ticket, test cases and state, and how to update it
+- [Traceability matrix](docs/traceability-matrix.md): the requirements of the first version, with their sources
 - [Exploratory charter for lead conversion](docs/exploratory/lead-conversion.md), not executed
 - [Bug report format](docs/bug-report-format.md)
 
@@ -53,6 +57,8 @@ npm test
 | `npm test -- --project=api` | One layer: `api`, `ui` or `hybrid` |
 | `npm test -- --project=settings --no-deps` | Only the tests that change system-wide settings. Needs an earlier full run on the same instance. Without `--no-deps`, all other tests run first. |
 | `npm test -- --grep @smoke` | Quick check. `@critical` marks cases about wrong access or broken sales data. |
+| `npm test -- --project=docs` | Only the tests of the coverage check. They need `.env`, but no running EspoCRM. |
+| `npm run coverage:check` | Compare the coverage matrix with the tickets on GitHub. CI runs it too. |
 | `npm run report` | Open the last HTML report |
 | `npm run typecheck` and `npm run lint` | Static checks, also run in CI |
 | `docker compose --profile "*" down --volumes` | Remove the instance, the mail server and all data |
@@ -88,6 +94,8 @@ Run `npm run app:reset` after you change one of them.
 | `tests/setup` | Creates the shared teams, roles, Users and login sessions, once per run |
 | `tests/api`, `tests/ui`, `tests/hybrid` | Tests by layer |
 | `tests/settings` | Tests that change a system-wide setting. They run last and one at a time. Tests that run a background job for all records are here too. |
+| `tests/docs` | Tests of the coverage check |
+| `scripts` | The commands behind `npm run env:create`, `app:reset` and `coverage:check` |
 | `src` | Page objects, API client, fixtures and test data builders |
 | `docs` | Manual test documents |
 

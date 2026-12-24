@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Each row links a requirement to its source, its test case and the test that checks it. Rows are added with each new group of tests.
+Each row links a requirement to its source, its test case and the test that checks it. This table has the requirements of the first version. The [coverage matrix](coverage-matrix.md) lists every feature of every module, tested or planned, with its state.
 
 | Requirement | Source | Case | Checked by | Status |
 |---|---|---|---|---|
@@ -22,18 +22,6 @@ Each row links a requirement to its source, its test case and the test that chec
 | R16: A Salesperson can convert a lead to an account, a contact and an opportunity in one step. The lead gets the status Converted and points to the three records, and these are linked to each other. | [Converting](https://docs.espocrm.com/user-guide/sales-management/#converting) in the EspoCRM docs; links between the three records observed on 10.1.8 | [C1](test-cases/lead-conversion.md#c1-convert-a-lead-to-an-account-a-contact-and-an-opportunity) | [`tests/hybrid/lead-conversion.spec.ts`](../tests/hybrid/lead-conversion.spec.ts) | Automated |
 | R17: Through the API, a User who may not create one of the requested records cannot convert a lead, and the lead stays New | [Actions](https://docs.espocrm.com/administration/roles-management/#actions) in the EspoCRM docs; status 403 observed on 10.1.8 | [C3](test-cases/lead-conversion.md#c3-conversion-with-a-missing-create-permission) | [`tests/api/lead-conversion.spec.ts`](../tests/api/lead-conversion.spec.ts) | Automated |
 | R18: The page of a converted lead does not offer to convert it again. A second attempt from a form that was already open warns about the account and the contact that exist. | Observed on 10.1.8 | [M4](test-cases/lead-conversion.md#m4-convert-a-lead-twice) | Manual | Not executed |
-
-## Coverage by inventory row
-
-One row for each feature in the tickets, with its state: automated, manual, or excluded with a reason. Rows are added with each ticket.
-
-| Row | Feature | Ticket | Test cases | Checked by | State |
-|---|---|---|---|---|---|
-| ENV-01 | Test mail server | [#35](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/35) | [ENV-01.1 to ENV-01.5](test-cases/environment.md#env-01-test-mail-server) | [`tests/api/mail-server.spec.ts`](../tests/api/mail-server.spec.ts) | Automated |
-| ENV-02 | Run scheduled jobs on demand | [#35](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/35) | [ENV-02.1 to ENV-02.4](test-cases/environment.md#env-02-run-scheduled-jobs-on-demand) | [`tests/settings/background-jobs.spec.ts`](../tests/settings/background-jobs.spec.ts) | Automated |
-| ENV-03 | Readiness after install | [#35](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/35) | [ENV-03.1 and ENV-03.2](test-cases/environment.md#env-03-readiness-after-install) | [`tests/api/readiness.spec.ts`](../tests/api/readiness.spec.ts) | Automated |
-| ENV-04 | Serial project for settings tests | [#36](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/36) | [ENV-04.1 to ENV-04.4](test-cases/environment.md#env-04-serial-project-for-settings-tests) | [`tests/settings/system-settings.spec.ts`](../tests/settings/system-settings.spec.ts) | Automated |
-| ENV-05 | Shared builders for extra roles, users and records | [#36](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/36) | [ENV-05.1 to ENV-05.4](test-cases/environment.md#env-05-shared-builders-for-extra-roles-users-and-records) | [`tests/api/builders.spec.ts`](../tests/api/builders.spec.ts) | Automated |
 
 ## Difference from the EspoCRM documentation
 

@@ -105,3 +105,25 @@ The order of the projects and the limit of one worker come from `playwright.conf
 | ENV-05.4 | Roles | Create a portal User who may read and edit the cases of their own contact. As this User, edit such a case, then read and edit a case of another contact. | 200 for the own case. 403 for the other one, and it has not changed. | [Access levels in the EspoCRM docs](https://docs.espocrm.com/administration/portal/); status observed |
 
 **Boundaries:** do not apply. The builders take no values with limits. The limits of each field belong to the test cases of its record type.
+
+## ENV-06: Public coverage matrix
+
+| | |
+|---|---|
+| Requirement | The [coverage matrix](../coverage-matrix.md) lists each row of the tickets once, with its ticket, test cases and state. A check fails when a row has no final state at the time its ticket closes. |
+| Design technique | Equivalence classes: one per kind of gap, and one per kind of failure of GitHub; boundary values on a range of cases |
+| Type | Automated, command line, in the `docs` project |
+| Status | Runs in CI |
+
+**Data:** each test runs the real command in its own folder, with a small matrix, a test case file and a test file. A local server answers like the GitHub API, because the tests cannot close real tickets. CI also runs the command on the real matrix and the real tickets, in the workflow "Coverage matrix".
+
+| Case | Kind | Steps | Expected result | Source |
+|---|---|---|---|---|
+| ENV-06.1 | Happy path | Check a matrix with an automated, an excluded and a planned row, a row that is partly manual, and a manual case of the first version. The text of the pull request names the planned ticket, but closes it only inside code and a comment. The tickets are on two pages, next to a pull request and an issue that somebody else opened. | Exit code 0, with the number of rows in each state | [Rules of the matrix](../coverage-matrix.md#what-the-check-does); [GitHub lists pull requests as issues](https://docs.github.com/en/rest/issues/issues#list-repository-issues) and [splits long lists into pages](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api) |
+| ENV-06.2 | Negative | Leave a row planned when its ticket is closed. Then leave it planned when the ticket is open and the text of the pull request closes it, in seven ways of writing. | Exit code 1, and the message names the row and the ticket | Rules of the matrix; [words that close an issue on GitHub](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue) |
+| ENV-06.3 | Negative | Remove a row, repeat it, add one that no ticket has, and change the ticket, the feature name and the number of cells | Exit code 1 each time, and the message names the row and the problem | Rules of the matrix |
+| ENV-06.4 | Negative | Exclude a row without a reason, use an unknown state, set a final state without test cases, link a test file that does not exist, remove the test of an automated case, in an automated and in a partly manual row, link no test in a partly manual row, and add a test case that belongs to no row | As above | Rules of the matrix |
+| ENV-06.5 | Boundaries | End a range of cases one too early. Then remove a case from the middle of a range in the test case file. | As above | Rules of the matrix |
+| ENV-06.6 | Negative | Let GitHub refuse the request because of the rate limit, fail on the second page, break the connection, send something else than JSON, and send no tickets | Exit code 2 and "NOT CHECKED", without a list of problems | Rules of the matrix; [rate limits of GitHub](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) |
+
+**Roles:** do not apply. The check does not use EspoCRM, and everyone can read the tickets. ENV-06.1 covers the one difference between people: tickets count only when the owner of the repository opened them.

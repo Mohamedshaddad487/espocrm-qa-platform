@@ -1,0 +1,40 @@
+name: Coverage matrix
+
+on:
+  pull_request:
+    # "edited" too, because the text of a pull request says which tickets it closes.
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+  # For a ticket that is closed by hand.
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: coverage-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # No npm ci: the check has no dependencies.
+      - name: Check the coverage matrix
+        run: npm run coverage:check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Anyone can write this text. Never put it into a command.
+          PR_BODY: ${{ github.event.pull_request.body }}
