@@ -5,9 +5,14 @@ export type ConversionTarget = 'Account' | 'Contact' | 'Opportunity';
 /** The form that **Convert** on the page of a lead opens. It starts with nothing selected. */
 export class LeadConversionPage {
   readonly convertButton: Locator;
+  /** Opens when a record of the conversion might already exist. */
+  readonly duplicateWarning: Locator;
 
   constructor(private readonly page: Page) {
     this.convertButton = page.getByRole('button', { name: 'Convert', exact: true });
+    this.duplicateWarning = page.getByRole('dialog').filter({
+      hasText: 'The record you are creating might already exist',
+    });
   }
 
   /**
@@ -15,8 +20,12 @@ export class LeadConversionPage {
    * everything below them. Its dropdowns only appear once all fields are drawn, so wait for one.
    */
   async select(target: ConversionTarget): Promise<void> {
-    await this.page.getByRole('checkbox', { name: target, exact: true }).check();
+    await this.checkbox(target).check();
     await this.section(target).locator('.selectize-control').first().waitFor();
+  }
+
+  checkbox(target: ConversionTarget): Locator {
+    return this.page.getByRole('checkbox', { name: target, exact: true });
   }
 
   /** Fills in what a conversion to an opportunity needs and the lead does not provide. */
