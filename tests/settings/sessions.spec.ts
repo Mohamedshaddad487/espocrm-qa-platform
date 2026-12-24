@@ -16,13 +16,21 @@ const oneMinute = 1 / 60;
 
 const test = base.extend<{ endExpiredSessions: () => Promise<void> }>({
   /**
-   * Runs the job that ends expired sessions. A request does not check the age of its session.
-   * The job ends at most 500 sessions in one run, those of all Users, so repeat it until the result
-   * is there. The shared Users then log in again, because other tests need their sessions.
+   * Ends every expired session with the job for it. A request does not check the age of its session.
+   * The job works on all Users and ends at most 500 sessions in one run, so it runs until none is
+   * left. After the test, the shared Users log in again, because other tests need their sessions.
    */
   endExpiredSessions: [
-    async ({ browser, shared }, use) => {
-      await use(() => runJob('AuthTokenControl'));
+    async ({ admin, browser, shared }, use) => {
+      await use(async () => {
+        let before: number;
+        let after = await activeSessions(admin);
+        do {
+          before = after;
+          await runJob('AuthTokenControl');
+          after = await activeSessions(admin);
+        } while (after < before);
+      });
       for (const key of sharedUserKeys) {
         const user = shared.users[key];
         user.token = await requestToken(user.userName, env.userPassword);
@@ -34,17 +42,22 @@ const test = base.extend<{ endExpiredSessions: () => Promise<void> }>({
   ],
 });
 
-/** How many sessions of this User are active. Unlike a request in a session, this does not use it. */
-async function activeSessions(admin: APIRequestContext, user: TestUser): Promise<number> {
+/**
+ * How many sessions are active, of one User or of all. Unlike a request in a session, this does not
+ * use it. Each call opens a session of the administrator.
+ */
+async function activeSessions(admin: APIRequestContext, user?: TestUser): Promise<number> {
   const params = {
-    maxSize: 50,
-    'where[0][type]': 'equals',
-    'where[0][attribute]': 'userId',
-    'where[0][value]': user.id,
-    'where[1][type]': 'isTrue',
-    'where[1][attribute]': 'isActive',
+    maxSize: 1,
+    'where[0][type]': 'isTrue',
+    'where[0][attribute]': 'isActive',
+    ...(user && {
+      'where[1][type]': 'equals',
+      'where[1][attribute]': 'userId',
+      'where[1][value]': user.id,
+    }),
   };
-  return (await readJson<{ list: unknown[] }>(await admin.get('AuthToken', { params }))).list.length;
+  return (await readJson<{ total: number }>(await admin.get('AuthToken', { params }))).total;
 }
 
 test.describe('AUTH-07: token lifetime and idle time', () => {
@@ -58,6 +71,11 @@ test.describe('AUTH-07: token lifetime and idle time', () => {
     endExpiredSessions,
   }) => {
     test.setTimeout(150_000);
+    const onlyIdleTime = { authTokenLifetime: 0, authTokenMaxIdleTime: oneMinute };
+    await expect(await admin.put('Settings', { data: onlyIdleTime })).toHaveStatus(200);
+    // First the old sessions of other tests, which can take many runs of the job.
+    await endExpiredSessions();
+
     const user = await createUser();
     const newSession = async () =>
       apiAs({ ...user, token: await requestToken(user.userName, env.userPassword) });
@@ -68,8 +86,6 @@ test.describe('AUTH-07: token lifetime and idle time', () => {
     const storageState = await page.context().storageState();
     await page.context().close();
 
-    const onlyIdleTime = { authTokenLifetime: 0, authTokenMaxIdleTime: oneMinute };
-    await expect(await admin.put('Settings', { data: onlyIdleTime })).toHaveStatus(200);
     await endExpiredSessions();
     expect(await activeSessions(admin, user), 'before the idle time is over').toBe(3);
     await expect(async () => {
