@@ -20,6 +20,16 @@ export class UserPage extends RecordPage<never> {
     this.passwordChangedMessage = userPage.getByText('Password has been changed', { exact: true });
   }
 
+  /** Opens the empty form for a regular User or an administrator. */
+  async gotoCreate(): Promise<void> {
+    await this.userPage.goto('/#User/create');
+  }
+
+  /** Enters a password in the form of the administrator. */
+  async enterPassword(password: string): Promise<void> {
+    for (const field of ['password', 'passwordConfirm']) await this.field(field).locator('input').fill(password);
+  }
+
   /** Ends every session of this User in the **Security** dialog, and returns when EspoCRM has done it. */
   async endAllSessions(): Promise<void> {
     await this.recordActions.getByRole('button', { name: 'Security', exact: true }).click();
