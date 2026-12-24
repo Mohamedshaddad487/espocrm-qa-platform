@@ -603,13 +603,13 @@ The cases of the first version, such as P1 and L1, have no row number in their t
 | CUST-24 | Date and working time functions | [#122](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/122) | - | - | Planned |
 | CUST-25 | List, object and JSON functions | [#122](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/122) | - | - | Planned |
 | CUST-26 | Record and extended functions | [#122](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/122) | - | - | Planned |
-| API-01 | Create, read, update and delete | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | - | - | Planned |
-| API-02 | Read-only and unknown fields | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | - | - | Planned |
-| API-03 | Link and unlink related records | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | - | - | Planned |
-| API-04 | Error answers | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | - | - | Planned |
-| API-05 | Duplicate check and version headers | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | - | - | Planned |
-| API-06 | Paging and totals | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | - | - | Planned |
-| API-07 | Attachments | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | - | - | Planned |
+| API-01 | Create, read, update and delete | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | [API-01.1 to API-01.7](test-cases/api-records.md#api-01-create-read-update-and-delete) | [`tests/api/api-crud.spec.ts`](../tests/api/api-crud.spec.ts) | Automated |
+| API-02 | Read-only and unknown fields | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | [API-02.1 to API-02.6](test-cases/api-records.md#api-02-read-only-and-unknown-fields) | [`tests/api/api-fields.spec.ts`](../tests/api/api-fields.spec.ts) | Automated |
+| API-03 | Link and unlink related records | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | [API-03.1 to API-03.9](test-cases/api-records.md#api-03-link-and-unlink-related-records) | [`tests/api/api-relationships.spec.ts`](../tests/api/api-relationships.spec.ts) | Automated |
+| API-04 | Error answers | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | [API-04.1 to API-04.5](test-cases/api-records.md#api-04-error-answers) | [`tests/api/api-errors.spec.ts`](../tests/api/api-errors.spec.ts) | Automated |
+| API-05 | Duplicate check and version headers | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | [API-05.1 to API-05.6](test-cases/api-records.md#api-05-duplicate-check-and-version-headers) | [`tests/api/api-headers.spec.ts`](../tests/api/api-headers.spec.ts) | Automated |
+| API-06 | Paging and totals | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | [API-06.1 to API-06.7](test-cases/api-records.md#api-06-paging-and-totals) | [`tests/api/api-paging.spec.ts`](../tests/api/api-paging.spec.ts) | Automated |
+| API-07 | Attachments | [#49](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/49) | [API-07.1 to API-07.13](test-cases/api-records.md#api-07-attachments) | [`tests/api/api-attachments.spec.ts`](../tests/api/api-attachments.spec.ts) | Automated |
 | API-08 | Metadata and layouts | [#113](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/113) | - | - | Planned |
 | API-09 | Language and public settings | [#113](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/113) | - | - | Planned |
 | API-10 | Application data for the user | [#113](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/113) | - | - | Planned |

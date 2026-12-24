@@ -12,6 +12,8 @@ export interface RoleDefinition {
   assignmentPermission?: Level;
   /** Access per entity type. Areas without levels, such as Import, are only on or off. */
   data: Record<string, ScopeAccess | boolean>;
+  /** Access to single fields. A field that is not listed follows its entity type. */
+  fieldData?: Record<string, Record<string, { read: 'yes' | 'no'; edit: 'yes' | 'no' }>>;
 }
 
 type PortalLevel = 'all' | 'account' | 'contact' | 'own' | 'no';
