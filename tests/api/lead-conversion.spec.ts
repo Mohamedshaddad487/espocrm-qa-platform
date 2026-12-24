@@ -47,21 +47,23 @@ test.describe('C3: conversion with a missing create permission is refused', { ta
             },
           },
         });
-      const readStatus = async (id: string) => {
+      const readLead = async (id: string) => {
         const response = await user.get(`Lead/${id}`);
         await expect(response).toHaveStatus(200);
-        return ((await response.json()) as EspoRecord).status;
+        return (await response.json()) as EspoRecord;
       };
 
       const refusedLead = await editableLead();
+      const before = await readLead(refusedLead);
+      expect(before.status).toBe('New');
       await expect(await convert(refusedLead)).toHaveStatus(403);
-      expect(await readStatus(refusedLead)).toBe('New');
+      expect(await readLead(refusedLead)).toEqual(before);
 
       // Control: with the missing permission, the same User converts a lead with the same kind of request.
       await expect(await admin.put(`Role/${role.id}`, { data: { data: allAllowed } })).toHaveStatus(200);
       const convertedLead = await editableLead();
       await expect(await convert(convertedLead)).toHaveStatus(200);
-      expect(await readStatus(convertedLead)).toBe('Converted');
+      expect((await readLead(convertedLead)).status).toBe('Converted');
     });
   }
 });

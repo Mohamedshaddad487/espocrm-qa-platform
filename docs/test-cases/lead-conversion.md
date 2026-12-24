@@ -28,7 +28,7 @@ Shared Users and roles are described in the [test plan](../test-plan.md#environm
 
 | | |
 |---|---|
-| Requirement | R17: Through the API, a User who may not create one of the requested records cannot convert a lead, and the lead stays New |
+| Requirement | R17: Through the API, a User who may not create one of the requested records cannot convert a lead, and the lead does not change |
 | Design technique | Decision table |
 | Type | Automated, API, `@critical` |
 | Status | Runs in CI |
@@ -37,9 +37,9 @@ Shared Users and roles are described in the [test plan](../test-plan.md#environm
 
 | Rule | Create account | Create contact | Create opportunity | Expected result |
 |---|---|---|---|---|
-| 1 | no | any | any | 403, and the lead stays New |
-| 2 | yes | no | any | 403, and the lead stays New |
-| 3 | yes | yes | no | 403, and the lead stays New |
+| 1 | no | any | any | 403, and the lead does not change |
+| 2 | yes | no | any | 403, and the lead does not change |
+| 3 | yes | yes | no | 403, and the lead does not change |
 
 The tests use "yes" for "any", so that only one permission is missing in each rule.
 
@@ -48,9 +48,10 @@ The tests use "yes" for "any", so that only one permission is missing in each ru
 | Step, for each rule | Expected result | Source |
 |---|---|---|
 | 1. As the User, change the description of a new lead. This is a control: the User can reach and edit the lead. | 200 | [Actions and levels](https://docs.espocrm.com/administration/roles-management/#actions) in the EspoCRM docs |
-| 2. As the User, send `POST Lead/action/convert` for this lead with all three records | 403 | The **Create** [action](https://docs.espocrm.com/administration/roles-management/#actions) in the EspoCRM docs; status 403 observed on 10.1.8 |
-| 3. As the User, read the lead | The status is New | Observed on 10.1.8 |
-| 4. Control: give the role the missing permission, and repeat steps 1 to 3 with another new lead | 200 in step 2, and the status is Converted | As above |
+| 2. As the User, read the lead | The status is New | Observed on 10.1.8 |
+| 3. As the User, send `POST Lead/action/convert` for this lead with all three records | 403 | The **Create** [action](https://docs.espocrm.com/administration/roles-management/#actions) in the EspoCRM docs; status 403 observed on 10.1.8 |
+| 4. As the User, read the lead again | The complete answer is the same as in step 2 | Observed on 10.1.8 |
+| 5. Control: give the role the missing permission, and repeat steps 1, 3 and 4 with another new lead | 200 in step 3, and then the status is Converted | As above |
 
 ## M4: Convert a lead twice
 

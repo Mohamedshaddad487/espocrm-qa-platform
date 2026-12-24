@@ -4,34 +4,16 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 
 ## What is tested so far
 
-| Case | What it checks | Layer |
-|---|---|---|
-| P1 | A valid login works and a wrong password is refused | UI |
-| P2 | API requests without valid credentials are refused | API |
-| P3 | A Salesperson sees the leads of their own team, but not those of another team | API and UI |
-| P4 | A Salesperson can edit their own leads, but not those of a teammate | API and UI |
-| P5 | A Salesperson cannot delete a lead, even their own | API and UI |
-| P6 | A Sales Manager can edit and delete a lead assigned to a teammate | API |
-| L1 | A lead can be created and gets the status New | API |
-| L2 | A Salesperson can create a lead, and the saved lead shows the entered values | UI |
-| L4 | An empty lead is refused, and so is one with only a job title | API and UI |
-| L5 | The first and the last name of a lead can have up to 100 characters each | API |
-| C1 | A Salesperson can convert a lead to an account, a contact and an opportunity that are linked | Hybrid |
-| C3 | Conversion is refused when the User may not create one of the requested records | API |
-| O1 | A new opportunity starts as Prospecting with 10% | API |
-| O2 | Each opportunity stage sets its default probability | API |
-| O3 | The probability follows the stage when a Salesperson closes and reopens an opportunity | Hybrid |
-| O4 | The probability of a new opportunity is limited to 0 to 100 | API |
-| M1 | Repeated failed logins are blocked | Manual, not executed |
-| M4 | A second attempt to convert a lead | Manual, not executed |
-| ENV-01 | A test mail server receives what EspoCRM sends and supplies incoming mail | API |
-| ENV-02 | Tests run a background job by name instead of waiting for a schedule | API |
-| ENV-03 | The instance counts as ready only when its API answers | API |
-| ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |
-| ENV-05 | The test data builders for records, roles, Users and portal Users work | API |
-| ENV-06 | The check of the coverage matrix finds rows without a final state and other gaps | Command line |
+| Area | Tested so far |
+|---|---|
+| Login | Valid and wrong passwords in the UI, and API requests without valid credentials. Manual and not executed yet: the block after repeated failed logins. |
+| Roles and permissions | Which leads a Salesperson and a Sales Manager can see, edit and delete |
+| Leads | Creating a lead, the required name and the length limits of names |
+| Lead conversion | Converting a lead to an account, a contact and an opportunity, and the refusal when a create permission is missing. Manual and not executed yet: a second attempt to convert the same lead. |
+| Opportunities | The first stage, the probability of each stage, closing and reopening, and the limits of the probability |
+| Test environment | The mail server, background jobs, the readiness check, restoring system-wide settings, the test data builders and the check of the coverage matrix |
 
-All other features are planned. The [coverage matrix](docs/coverage-matrix.md) lists every one with its ticket and state.
+All other features are planned. The [coverage matrix](docs/coverage-matrix.md#all-rows) lists every feature with its ticket, test cases and state.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
 - Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
@@ -99,7 +81,7 @@ Run `npm run app:reset` after you change one of them.
 | `src` | Page objects, API client, fixtures and test data builders |
 | `docs` | Manual test documents |
 
-**Before you write a test that changes a system-wide setting**, read [the rule](docs/test-plan.md#tests-that-change-a-system-wide-setting). There is also a rule for [tests that run a background job](docs/test-plan.md#tests-that-run-a-background-job) and one for [tests that need mail](docs/test-plan.md#tests-that-need-mail). The builders for records, roles and Users are described in `src/fixtures.ts`.
+**Before you write a test that changes a system-wide setting**, read [the rule](docs/test-plan.md#tests-that-change-a-system-wide-setting). There are also rules for [tests that need their own User](docs/test-plan.md#tests-that-need-their-own-user), [tests that run a background job](docs/test-plan.md#tests-that-run-a-background-job), [tests that need mail](docs/test-plan.md#tests-that-need-mail) and [known defects](docs/test-plan.md#known-defects). The builders for records, roles and Users are described in `src/fixtures.ts`.
 
 Login state and API credentials are saved in `.auth/`, which git ignores. Local reports and traces can contain passwords and local paths, so do not share them.
 

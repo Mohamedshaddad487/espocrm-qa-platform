@@ -1,5 +1,6 @@
 import { expect, test } from '../../src/fixtures';
 import { LeadPage } from '../../src/pages/lead-page';
+import { ListPage } from '../../src/pages/list-page';
 import { sessionFile } from '../../src/shared-state';
 
 test.use({ storageState: sessionFile('salespersonA') });
@@ -12,7 +13,7 @@ test('L2: create a lead in the UI', { tag: ['@smoke', '@critical'] }, async ({ p
   const accountName = uniqueName('Account');
   const emailAddress = `${lastName.replaceAll(' ', '.').toLowerCase()}@example.com`;
 
-  await leadPage.gotoList();
+  await new ListPage(page, 'Lead').goto();
   await leadPage.createButton.click();
   await leadPage.fillForm({
     firstName: 'Ada',
@@ -66,7 +67,7 @@ test('L4: the form shows that the name is required and saves nothing', async ({ 
     }
   });
 
-  await leadPage.gotoList();
+  await new ListPage(page, 'Lead').goto();
   await leadPage.createButton.click();
   await leadPage.saveButton.click();
   await expect(leadPage.nameRequiredMessage).toBeVisible();

@@ -20,14 +20,23 @@ The other modules are planned but not tested yet. The [coverage matrix](coverage
 - API tests cover rules and limits. UI tests cover what a person sees. Hybrid tests act in one layer and check in the other.
 - Permission checks act as regular Users with the role under test. An API User with wide access only prepares data.
 - A denial is proved by the refused request **and** by the record staying unchanged.
-- Every test creates its own uniquely named records, so tests run in parallel. No test relies on totals or empty lists.
+- Every test creates its own uniquely named records, so tests run in parallel. No test relies on totals or empty lists of a shared User or team. See [the rule](#tests-that-need-their-own-user).
 - Tests that change a system-wide setting run alone, after all others. See [the rule](#tests-that-change-a-system-wide-setting).
 - Cases that would disturb other tests even so, such as login lockout, are manual.
-- The [exploratory charter](exploratory/lead-conversion.md) for lead conversion looks for what the scripted cases do not show. Defects are written down in the [bug report format](bug-report-format.md).
+- The [exploratory charter](exploratory/lead-conversion.md) for lead conversion looks for what the scripted cases do not show. Defects are written down in the [bug report format](bug-report-format.md), and [known defects](#known-defects) have their own rules.
 - The [coverage matrix](coverage-matrix.md) has one row for each feature. A ticket closes only when each of its rows is automated, manual, or excluded with a reason, and a check in CI enforces this.
 - Manual cases and the exploratory session are marked "Not executed" until a person has run them.
 - `@smoke` marks a quick check of the basics. `@critical` marks cases where a failure means wrong access or broken sales data.
 - The full suite, type checking and linting run on every pull request and on `main`. A test that passes only on retry is reported as flaky.
+
+## Tests that need their own User
+
+Most tests use the [shared Users](#environment), and many of them run at the same time. Two kinds of test must not:
+
+1. **The result depends on everything a User or team has**, as on a dashboard, in a calendar, in activities, notifications, reports and kanban boards, and in every count. Records of other tests would show up there. Such a test creates its own User and its own team.
+2. **The test ends sessions, changes a password or locks an account.** With a shared User, it would log out or lock out other tests. Such a test creates its own User.
+
+`createUser` in `src/fixtures.ts` creates the User. For a team, call `createRecord` from `src/api.ts` with the `admin` client. Give the test's records to this User and team explicitly: without an `assignedUserId`, the `createRecord` fixture assigns tasks, meetings and calls to Salesperson A. `pageAs` opens only sessions of shared Users, so log in with `LoginPage`.
 
 ## Tests that change a system-wide setting
 
@@ -69,6 +78,19 @@ The mail server is a [GreenMail](https://greenmail-mail-test.github.io/greenmail
 4. Wait for a message with `waitForMessage`, never for a fixed time.
 
 EspoCRM refuses mail servers in a private network unless their host and port are in the config parameter [`emailServerAllowedAddressList`](https://docs.espocrm.com/administration/config-params/). `npm run app:reset` puts only the SMTP and the IMAP address of the mail server there.
+
+## Known defects
+
+1. **A suspected defect goes to the repository owner first, in private.** Until the owner has approved its publication, no issue, pull request, commit, document or test describes it or hints at it.
+2. **After the approval**, the defect gets a public report in the [bug report format](bug-report-format.md). Its test asserts the correct behaviour, not the defect, and is marked `test.fail` with a link to the report:
+
+   ```ts
+   test.fail('<case ID>: ...', { annotation: { type: 'known defect', description: '<link to the report>' } }, async () => {
+   ```
+
+3. The row in the [coverage matrix](coverage-matrix.md) says that a known defect exists and links to the report.
+4. A marked test counts as passed while it fails, whichever check or step fails. So it checks only what the defect breaks, and other tests check the rest. A timeout of the whole test does not count: it fails the run. So let the test fail in an `expect`, not in an action that waits until the test runs out of time. When the defect is fixed, the test fails the run. Remove the mark and the note in the matrix then.
+5. **A security issue is never published this way.** It stays with the owner: no public report, no marked test and no note in the matrix.
 
 ## Environment
 

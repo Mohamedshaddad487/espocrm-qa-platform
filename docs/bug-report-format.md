@@ -7,7 +7,7 @@ Use this for every defect found in EspoCRM, by a test or by a person. One report
 - Reproduce the defect by hand on a clean instance (`npm run app:reset`).
 - Name the source of the expected result: the EspoCRM docs, the source at tag 10.1.8, or behaviour observed elsewhere in the application. Without a source it is a question, not a defect.
 - Remove passwords, tokens, local paths and personal data from the text and the evidence. Traces and local reports can contain them.
-- Do not publish a suspected security issue. Send it to the repo owner in private.
+- Send the report to the repository owner in private first. Publish it only after the owner has approved that, and never publish a security issue. See [known defects](test-plan.md#known-defects).
 
 ## Template
 
