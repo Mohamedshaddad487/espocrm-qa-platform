@@ -17,8 +17,10 @@ import {
   type EspoRecord,
 } from './api';
 import { createTestUser, requiredFields, type TestUser } from './builders';
+import { env } from './env';
 import { createMailbox, emailAccountFields, type Mailbox } from './mail';
 import { randomSuffix } from './names';
+import { LoginPage } from './pages/login-page';
 import type { PortalAccess, RoleDefinition } from './roles';
 import { changedSettings, readSettings, restoreSettings } from './settings';
 import { loadSharedState, sessionFile, type SharedState, type SharedUserKey } from './shared-state';
@@ -33,8 +35,12 @@ interface TestFixtures {
   admin: APIRequestContext;
   /** Opens an API client that acts as a shared or a new User, with that User's permissions. */
   apiAs: (user: SharedUserKey | TestUser) => Promise<APIRequestContext>;
-  /** Opens a new page in the saved browser session of a shared User. Each page has its own session. */
-  pageAs: (user: SharedUserKey) => Promise<Page>;
+  /**
+   * Opens a new page as a shared or a new User. A shared User has one saved session, which all tests
+   * use, so never end it. For a new User, each call logs in through the login form, so each page has
+   * a session of its own.
+   */
+  pageAs: (user: SharedUserKey | TestUser) => Promise<Page>;
   /** A name no other test uses. It also keeps EspoCRM's duplicate check quiet. */
   uniqueName: (prefix: string) => string;
   /**
@@ -48,6 +54,8 @@ interface TestFixtures {
   createUser: (data?: Record<string, unknown>) => Promise<TestUser>;
   /** Creates a portal with one User, who is linked to a new contact of a new account. */
   createPortalUser: (access: PortalAccess) => Promise<TestUser & { contactId: string; accountId: string }>;
+  /** Creates a regular User without a role or a portal User without access, for tests about both. */
+  createUserOfType: (type: 'regular' | 'portal') => Promise<TestUser>;
   /**
    * Creates a regular User with a mailbox on the test mail server and an Email Account in EspoCRM
    * that sends from it and fetches to it. Tag the test `@mail`. To fetch, use
@@ -98,9 +106,17 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   pageAs: async ({ browser }, use) => {
     const opened: BrowserContext[] = [];
     await use(async (user) => {
-      const context = await browser.newContext({ storageState: sessionFile(user) });
+      const shared = typeof user === 'string';
+      const context = await browser.newContext(shared ? { storageState: sessionFile(user) } : {});
       opened.push(context);
-      return context.newPage();
+      const page = await context.newPage();
+      if (shared) return page;
+
+      const loginPage = new LoginPage(page);
+      await loginPage.goto();
+      await loginPage.logIn(user.userName, env.userPassword);
+      await baseExpect(loginPage.userMenu).toBeVisible();
+      return page;
     });
     await Promise.all(opened.map((context) => context.close()));
   },
@@ -153,6 +169,10 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       );
       return { ...user, contactId: contact.id, accountId: account.id };
     });
+  },
+
+  createUserOfType: async ({ createUser, createPortalUser }, use) => {
+    await use((type) => (type === 'portal' ? createPortalUser({}) : createUser()));
   },
 
   createMailUser: async ({ apiAs, createRole, createUser }, use) => {
