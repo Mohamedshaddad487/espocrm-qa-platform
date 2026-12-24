@@ -64,17 +64,19 @@ test('ADM-02.4: the form offers regular Users and administrators, and saves the 
   const userPage = new UserPage(page);
   const suffix = randomSuffix();
   await userPage.gotoCreate();
+  // First the names: text that is entered right after a choice in the list can get lost.
+  await userPage.fillForm({ userName: `adm.${suffix}`, lastName: suffix });
   await userPage.field('type').locator('.selectize-input').click();
   const options = userPage.field('type').locator('.option');
   await expect(options.first()).toBeVisible();
   expect((await options.allTextContents()).map((text) => text.trim())).toEqual(['Regular', 'Admin']);
-  await userPage.field('type').getByText('Admin', { exact: true }).click();
+  await options.getByText('Admin', { exact: true }).click();
 
-  await userPage.fillForm({ userName: `adm.${suffix}`, lastName: suffix });
+  const answer = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/User'));
   await userPage.saveButton.click();
-  await expect(page).toHaveURL(/#User\/view\/\w+$/);
-  const id = savedId(page.url());
+  const { id } = (await (await answer).json()) as { id: string };
   removeAfterTest(id);
+  await expect(page).toHaveURL(new RegExp(`#User/view/${id}$`));
   expect((await read(admin, `User/${id}`)).type).toBe('admin');
 });
 
