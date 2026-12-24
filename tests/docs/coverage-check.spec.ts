@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -91,7 +91,10 @@ const test = base.extend<{ check: (options?: Options) => Promise<{ exitCode: num
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 
     await use(async ({ change, pullRequestText = '', answer = github } = {}) => {
-      const folder = testInfo.outputPath('project');
+      // Not `testInfo.outputPath`: Playwright gives tests whose titles differ only in punctuation the
+      // same folder, and empties it when one of them starts.
+      await mkdir(testInfo.project.outputDir, { recursive: true });
+      const folder = await mkdtemp(path.join(testInfo.project.outputDir, 'coverage-check-'));
       for (const [name, content] of Object.entries(files)) {
         let text = content;
         if (change?.[0] === name) {
