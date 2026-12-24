@@ -8,7 +8,8 @@ const current = existsSync('.env') ? readFileSync('.env', 'utf8') : '';
 const missing = names.filter((name) => !new RegExp(`^${name}=.`, 'm').test(current));
 
 const lines = missing.map((name) => {
-  const value = randomBytes(18).toString('base64url');
+  // Hex: only digits and letters, so a value needs no special handling anywhere.
+  const value = randomBytes(18).toString('hex');
   if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${value}`);
   return `${name}=${value}\n`;
 });
