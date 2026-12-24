@@ -19,11 +19,12 @@ interface ErrorCase {
   contentType?: string;
   /** The `X-Status-Reason` header. Left out where EspoCRM sends none. */
   reason?: string;
-  body?: Record<string, unknown>;
+  /** A part of a JSON body, or a text that an HTML body holds. Left out where the body is empty. */
+  body?: Record<string, unknown> | string;
 }
 
 function send(client: APIRequestContext, request: ErrorCase, id: string, tag: string): Promise<APIResponse> {
-  const fill = (text: string) => text.replace('ID', id).replace('TAG', tag);
+  const fill = (text: string) => text.replaceAll('ID', id).replaceAll('TAG', tag);
   const body = request.raw === undefined ? request.data && fill(JSON.stringify(request.data)) : fill(request.raw);
   return client[request.method](fill(request.path), {
     data: body === undefined ? undefined : Buffer.from(body),
@@ -34,7 +35,10 @@ function send(client: APIRequestContext, request: ErrorCase, id: string, tag: st
 async function expectError(response: APIResponse, status: number, { reason, body }: ErrorCase, id: string) {
   await expect(response).toHaveStatus(status);
   expect(response.headers()['x-status-reason']).toBe(reason?.replace('ID', id));
-  if (body) expect(await response.json()).toMatchObject(body);
+  const text = await response.text();
+  if (typeof body === 'object') expect(JSON.parse(text)).toMatchObject(body);
+  else if (body) expect(text).toContain(body);
+  else expect(text).toBe('');
 }
 
 const failure = (field: string, type: string, entityType = 'Opportunity') => ({
@@ -58,6 +62,9 @@ const badRequests: (ErrorCase & { good: Partial<ErrorCase> })[] = [
 ];
 
 for (const request of badRequests) {
+  // The accepted form of a create saves one record.
+  const saved = request.method === 'post' ? 1 : 0;
+
   test(`API-04.1: 400 for ${request.name}`, async ({ actAs, api, createRecord, uniqueName }) => {
     const { api: user } = await actAs('opportunityAndAccountEditor');
     const { id } = await createRecord('Opportunity');
@@ -71,6 +78,8 @@ for (const request of badRequests) {
     expect(await read(api, `Opportunity/${id}`)).toEqual(before);
     expect(await read(api, created)).toMatchObject({ total: 0 });
     await ok(await send(user, { ...request, ...request.good }, id, tag));
+    // The search finds what a create saves.
+    expect(await read(api, created)).toMatchObject({ total: saved });
   });
 }
 
@@ -98,11 +107,14 @@ for (const { name, headers } of badCredentials) {
   });
 }
 
-/** `good` changes what even the administrator could not do. */
-const forbidden: (ErrorCase & { good?: Partial<ErrorCase> })[] = [
-  { ...rename, name: 'a record that the User may not edit', reason: 'No edit access.' },
-  { name: 'a type without access', method: 'get', path: 'Lead', reason: 'No read access.' },
-  { name: 'a type for administrators', method: 'get', path: 'ScheduledJob', reason: "No access to 'ScheduledJob'." },
+/**
+ * `control` sends the accepted form: the administrator where the fault is the sender, and the same
+ * User where `good` removes the fault from the request.
+ */
+const forbidden: (ErrorCase & { control: 'admin' | 'user'; good?: Partial<ErrorCase> })[] = [
+  { ...rename, name: 'a record that the User may not edit', reason: 'No edit access.', control: 'admin' },
+  { name: 'a type without access', method: 'get', path: 'Lead', reason: 'No read access.', control: 'admin' },
+  { name: 'a type for administrators', method: 'get', path: 'ScheduledJob', reason: "No access to 'ScheduledJob'.", control: 'admin' },
   {
     name: 'a link to a record that does not exist',
     method: 'post',
@@ -110,6 +122,7 @@ const forbidden: (ErrorCase & { good?: Partial<ErrorCase> })[] = [
     data: { lastName: 'TAG', accountId: unknownId },
     reason: "Can't relate with non-existing record. entity type: Contact, link: account.",
     body: { messageTranslation: { label: 'cannotRelateNonExisting' } },
+    control: 'user',
     good: { data: { lastName: 'TAG', accountId: 'ID' } },
   },
 ];
@@ -132,8 +145,7 @@ for (const request of forbidden) {
 
     expect(await read(api, `Account/${id}`)).toEqual(before);
     expect(await read(api, contacts)).toMatchObject({ total: 0 });
-    // The administrator may send it, with a record that exists in the case of the link.
-    await ok(await send(admin, { ...request, ...request.good }, id, tag));
+    await ok(await send({ admin, user }[request.control], { ...request, ...request.good }, id, tag));
   });
 }
 
@@ -146,8 +158,8 @@ const notFound: (ErrorCase & { status?: number; good: Partial<ErrorCase> })[] = 
   { name: 'deleting an unknown record', method: 'delete', path: `Account/${unknownId}`, reason: `Record ${unknownId} not found.`, good: { path: 'Account/ID' } },
   { name: 'an unknown entity type', method: 'get', path: 'NoSuchType', reason: "Controller 'NoSuchType' does not exist.", good: { path: 'Account?maxSize=1' } },
   { name: 'an unknown action', method: 'post', path: 'Account/action/noSuchAction', data: { id: 'ID' }, reason: "Action POST 'noSuchAction' does not exist in controller 'Account'.", good: { path: 'Account/action/getDuplicateAttributes' } },
-  { name: 'an unknown route', method: 'get', path: 'Account/ID/contacts/more/parts', good: { path: 'Account/ID' } },
-  { name: 'a method that the route does not have (405)', method: 'delete', path: 'Account', status: 405, good: { method: 'get' } },
+  { name: 'an unknown route', method: 'get', path: 'Account/ID/contacts/more/parts', body: '<h1>404 Not Found</h1>', good: { path: 'Account/ID' } },
+  { name: 'a method that the route does not have (405)', method: 'delete', path: 'Account', status: 405, body: '<h1>405 Method Not Allowed</h1>', good: { method: 'get' } },
 ];
 
 for (const request of notFound) {

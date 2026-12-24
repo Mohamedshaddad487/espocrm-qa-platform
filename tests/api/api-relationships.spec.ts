@@ -41,7 +41,7 @@ test('API-03.2: unlink one record, then several by their IDs', async ({ actAs, a
   await change(user, 'delete', path, { ids: [b.id, c.id] });
   expect(await linkedIds(user, path)).toEqual([]);
   // Unlinking does not delete the records.
-  await read(user, `Contact/${a.id}`);
+  for (const { id } of [a, b, c]) await read(user, `Contact/${id}`);
 });
 
 test('API-03.3: linking and unlinking an opportunity sets and empties its account', async ({

@@ -1,5 +1,5 @@
 import { expect } from '../../src/fixtures';
-import { ok, read, stableFields, test, where } from './rest-support';
+import { ok, read, stableFields, test, where, type Actor } from './rest-support';
 
 // Writes are sent as regular or portal Users. The `api` client only prepares and reads.
 
@@ -12,39 +12,38 @@ test('API-01.1: create an account and read it back', { tag: '@smoke' }, async ({
   expect(await read(user, `Account/${id}`)).toMatchObject({ ...data, id, createdById: userId });
 });
 
-const updates = [
-  { id: 'API-01.2: PUT', method: 'put' },
-  { id: 'API-01.3: PATCH', method: 'patch' },
-] as const;
+/** Sends an update with `method`, and compares the whole record before and after. */
+const changesOnlySentFields =
+  (method: 'put' | 'patch') =>
+  async ({ actAs, uniqueName }: { actAs: (role: 'accountOwnRecords') => Promise<Actor>; uniqueName: (prefix: string) => string }) => {
+  const { api: user, user: { id: userId } } = await actAs('accountOwnRecords');
+  const { id } = await ok(
+    await user.post('Account', {
+      data: {
+        name: uniqueName('API-01'),
+        website: 'http://a.example.com',
+        sicCode: '1234',
+        description: 'first',
+        assignedUserId: userId,
+      },
+    }),
+  );
+  const before = await read(user, `Account/${id}`);
 
-for (const { id: title, method } of updates) {
-  test(`${title} changes only the fields that are sent`, async ({ actAs, uniqueName }) => {
-    const { api: user, user: { id: userId } } = await actAs('accountOwnRecords');
-    const { id } = await ok(
-      await user.post('Account', {
-        data: {
-          name: uniqueName('API-01'),
-          website: 'http://a.example.com',
-          sicCode: '1234',
-          description: 'first',
-          assignedUserId: userId,
-        },
-      }),
-    );
-    const before = await read(user, `Account/${id}`);
+  await ok(await user[method](`Account/${id}`, { data: { description: 'second' } }));
 
-    await ok(await user[method](`Account/${id}`, { data: { description: 'second' } }));
+  const after = await read(user, `Account/${id}`);
+  expect(stableFields(after)).toEqual({ ...stableFields(before), description: 'second' });
 
-    const after = await read(user, `Account/${id}`);
-    expect(stableFields(after)).toEqual({ ...stableFields(before), description: 'second' });
+  // A field sent as null is emptied, which a field that is left out is not.
+  await ok(await user[method](`Account/${id}`, { data: { website: null } }));
 
-    // A field sent as null is emptied, which a field that is left out is not.
-    await ok(await user[method](`Account/${id}`, { data: { website: null } }));
+  const emptied = await read(user, `Account/${id}`);
+  expect(stableFields(emptied)).toEqual({ ...stableFields(after), website: null });
+  };
 
-    const emptied = await read(user, `Account/${id}`);
-    expect(stableFields(emptied)).toEqual({ ...stableFields(after), website: null });
-  });
-}
+test('API-01.2: PUT changes only the fields that are sent', changesOnlySentFields('put'));
+test('API-01.3: PATCH changes only the fields that are sent', changesOnlySentFields('patch'));
 
 test('API-01.4: a deleted record is gone for reading, updating and deleting', async ({ actAs, api, uniqueName }) => {
   const { api: user, user: { id: userId } } = await actAs('accountOwnRecords');
@@ -113,6 +112,7 @@ test('API-01.6: an update without any field changes nothing', async ({ actAs, cr
 });
 
 test('API-01.7: a portal User creates, reads and updates their own case, and no more', async ({
+  actAs,
   apiAs,
   api,
   createPortalUser,
@@ -135,7 +135,9 @@ test('API-01.7: a portal User creates, reads and updates their own case, and no 
 
   expect(await read(api, `Case/${id}`)).toEqual(before);
   expect(await read(api, `Case/${other.id}`)).toEqual(otherBefore);
-  // The API User shows that the refused requests work for someone who is allowed.
-  await ok(await api.put(`Case/${other.id}`, { data: { description: 'x' } }));
-  await ok(await api.delete(`Case/${id}`));
+  // The refused requests work for a regular User whose role allows them.
+  const { api: allowed } = await actAs('caseFull');
+  await ok(await allowed.get(`Case/${other.id}`));
+  await ok(await allowed.put(`Case/${other.id}`, { data: { description: 'x' } }));
+  await ok(await allowed.delete(`Case/${id}`));
 });

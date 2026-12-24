@@ -37,7 +37,7 @@ async function download(user: APIRequestContext, id: string): Promise<string> {
 /** The list of the attachments that this User has created, to count them with. */
 const createdBy = (userId: string) => `Attachment?${where('equals', 'createdById', userId).toString()}`;
 
-/** The documented form of a chunk is a data URL as the whole body. */
+/** A chunk is sent as a data URL that is the whole body, as the source at 10.1.8 reads it. */
 const sendChunk = (user: APIRequestContext, id: string, content: string) =>
   user.post(`Attachment/chunk/${id}`, {
     data: Buffer.from(dataUrl('application/octet-stream', content)),

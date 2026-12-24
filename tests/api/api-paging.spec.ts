@@ -129,9 +129,10 @@ test('API-06.7: the X-No-Total header leaves the count out in the same way', asy
     return `Account?${search.toString()}`;
   };
 
-  for (const { params, total } of uncounted) {
+  for (const { params, total, numbers } of uncounted) {
     const response = await user.get(query(params), { headers: { 'X-No-Total': 'true' } });
-    expect((await ok<Page>(response)).total).toBe(total);
+    const answer = await ok<Page>(response);
+    expect({ total: answer.total, records: answer.list.length }).toEqual({ total, records: numbers.length });
   }
   // Without the header the same list is counted.
   expect(await read<Page>(user, query({ maxSize: '2' }))).toMatchObject({ total: 3 });

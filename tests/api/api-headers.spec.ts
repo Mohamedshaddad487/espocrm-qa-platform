@@ -32,6 +32,7 @@ test('API-05.1: a duplicate is refused unless the header says to skip the check'
 
 test('API-05.2: the duplicate check shows a User no more than they may read', { tag: '@critical' }, async ({
   actAs,
+  api,
   createRecord,
 }) => {
   const { name, id } = await createRecord('Account', { sicCode: '4321' });
@@ -48,8 +49,11 @@ test('API-05.2: the duplicate check shows a User no more than they may read', { 
   const [duplicate] = (await filtered.json()) as Record<string, unknown>[];
   expect(duplicate).toMatchObject({ id });
   expect(duplicate).not.toHaveProperty('sicCode');
+  const named = `Account?${where('equals', 'name', name).toString()}`;
+  expect(await read(api, named)).toMatchObject({ total: 1 });
   // A record that the User may not read is not reported as a duplicate at all.
   await ok(await ownOnly.post('Account', { data }));
+  expect(await read(api, named)).toMatchObject({ total: 2 });
 });
 
 /** The types that have optimistic concurrency control without any change of metadata. */
