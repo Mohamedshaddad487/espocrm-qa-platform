@@ -12,7 +12,7 @@ The [traceability matrix](traceability-matrix.md) is the view from the other sid
 | `Automated` | Every test case of the row has an automated test, which runs in CI | Yes |
 | `Excluded: reason` | Left out on purpose, for the reason given | Yes |
 
-"Final" means that the ticket can close. A feature is automated, or excluded with a reason. The check below also accepts the states `Manual, not executed` and `Manual, executed`, but this project does not use them.
+"Final" means that the ticket can close. A feature is automated, or excluded with a reason. There are no other states.
 
 ## How to update your rows
 
@@ -95,14 +95,14 @@ The cases of the first version, such as P1 and L1, have no row number in their t
 | P1 | Valid login and wrong password | [#2](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/2) | [P1](test-cases/login-and-permissions.md#p1-valid-login-works-wrong-password-is-refused) | [`tests/ui/login.spec.ts`](../tests/ui/login.spec.ts) | Automated |
 | P2 | Request without valid credentials | [#2](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/2) | [P2](test-cases/login-and-permissions.md#p2-request-without-valid-credentials) | [`tests/api/authentication.spec.ts`](../tests/api/authentication.spec.ts) | Automated |
 | M1 | Login lockout | [#2](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/2) | [M1](test-cases/login-and-permissions.md#m1-login-lockout) | [`tests/settings/login-lockout.spec.ts`](../tests/settings/login-lockout.spec.ts) | Automated |
-| AUTH-04 | Login form validation | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
-| AUTH-05 | Inactive and unknown users | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
-| AUTH-06 | Logout | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
-| AUTH-07 | Token lifetime and idle time | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
-| AUTH-08 | One token per user | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
-| AUTH-09 | Return to the requested page after login | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
-| AUTH-10 | Session ends while the page is open | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
-| AUTH-11 | Revoke all tokens of a user | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
+| AUTH-04 | Login form validation | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | [AUTH-04.1 to AUTH-04.4](test-cases/sessions.md#auth-04-login-form-validation) | [`tests/api/authentication.spec.ts`](../tests/api/authentication.spec.ts), [`tests/ui/login.spec.ts`](../tests/ui/login.spec.ts) | Automated |
+| AUTH-05 | Inactive and unknown users | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | [AUTH-05.1 to AUTH-05.3](test-cases/sessions.md#auth-05-inactive-and-unknown-users) | [`tests/api/authentication.spec.ts`](../tests/api/authentication.spec.ts), [`tests/ui/login.spec.ts`](../tests/ui/login.spec.ts) | Automated |
+| AUTH-06 | Logout | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | [AUTH-06.1 to AUTH-06.3](test-cases/sessions.md#auth-06-logout) | [`tests/api/sessions.spec.ts`](../tests/api/sessions.spec.ts), [`tests/ui/sessions.spec.ts`](../tests/ui/sessions.spec.ts) | Automated |
+| AUTH-07 | Token lifetime and idle time | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | [AUTH-07.1 to AUTH-07.3](test-cases/sessions.md#auth-07-token-lifetime-and-idle-time) | [`tests/settings/sessions.spec.ts`](../tests/settings/sessions.spec.ts) | Automated |
+| AUTH-08 | One token per user | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | [AUTH-08.1 to AUTH-08.3](test-cases/sessions.md#auth-08-one-token-per-user) | [`tests/settings/sessions.spec.ts`](../tests/settings/sessions.spec.ts) | Automated |
+| AUTH-09 | Return to the requested page after login | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | [AUTH-09.1](test-cases/sessions.md#auth-09-return-to-the-requested-page-after-login) | [`tests/ui/sessions.spec.ts`](../tests/ui/sessions.spec.ts) | Automated |
+| AUTH-10 | Session ends while the page is open | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | [AUTH-10.1 and AUTH-10.2](test-cases/sessions.md#auth-10-session-ends-while-the-page-is-open) | [`tests/ui/sessions.spec.ts`](../tests/ui/sessions.spec.ts) | Automated |
+| AUTH-11 | Revoke all tokens of a user | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | [AUTH-11.1 to AUTH-11.4](test-cases/sessions.md#auth-11-revoke-all-tokens-of-a-user) | [`tests/api/sessions.spec.ts`](../tests/api/sessions.spec.ts), [`tests/ui/sessions.spec.ts`](../tests/ui/sessions.spec.ts) | Automated |
 | AUTH-12 | Change own password | [#39](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/39) | - | - | Planned |
 | AUTH-13 | Password strength rules | [#39](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/39) | - | - | Planned |
 | AUTH-14 | Password recovery request | [#39](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/39) | - | - | Planned |

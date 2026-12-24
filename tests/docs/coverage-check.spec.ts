@@ -17,9 +17,9 @@ const files = {
 
 | Row | Feature | Ticket | Test cases | Checked by | State |
 |---|---|---|---|---|---|
-| X1 | Case of v1 | ${ticket(101)} | [X1](test-cases/demo.md#x1) | Manual | Manual, not executed |
+| X1 | Case of v1 | ${ticket(101)} | [X1](test-cases/demo.md#x1) | ${testFile} | Automated |
 | DEMO-01 | Search | ${ticket(101)} | [DEMO-01.1 to DEMO-01.3](test-cases/demo.md) | ${testFile} | Automated |
-| DEMO-02 | Printing | ${ticket(101)} | [DEMO-02.1 and DEMO-02.2](test-cases/demo.md) | ${testFile}, manual: DEMO-02.2 | Manual, not executed |
+| DEMO-02 | Printing | ${ticket(101)} | [DEMO-02.1 and DEMO-02.2](test-cases/demo.md) | ${testFile} | Automated |
 | DEMO-03 | Text messages | ${ticket(101)} | - | - | Excluded: needs a paid service |
 | DEMO-04 | Import | ${ticket(102)} | - | - | Planned |
 `,
@@ -44,6 +44,8 @@ route('**/api');
 test('DEMO-01.2: second', () => {});
 test('DEMO-01.3: third', () => {});
 test('DEMO-02.1: fourth', () => {});
+test('DEMO-02.2: fifth', () => {});
+test('X1: sixth', () => {});
 `,
 };
 type FileName = keyof typeof files;
@@ -130,7 +132,7 @@ test('ENV-06.1: a matrix that matches its tickets passes', async ({ check }) => 
   const { exitCode, output } = await check({
     pullRequestText: 'Part of #102. Closes #101. <!-- Closes #102 --> Never write `Closes #102`.\n```\nCloses #102\n```',
   });
-  expect(output).toContain('5 rows, 1 automated, 2 manual, 1 excluded, 1 planned');
+  expect(output).toContain('5 rows, 3 automated, 1 excluded, 1 planned');
   expect(exitCode).toBe(0);
 });
 
@@ -201,9 +203,14 @@ test.describe('ENV-06.3 to ENV-06.5: a wrong matrix fails', () => {
       problem: 'DEMO-04: "Done" is not a state',
     },
     {
-      name: 'ENV-06.4: a manual row has no test case',
-      change: [matrix, 'Planned |', 'Manual, not executed |'],
-      problem: 'DEMO-04: the state is "Manual, not executed", but there are no test cases',
+      name: 'ENV-06.4: a manual state, not executed',
+      change: [matrix, `${testFile} | Automated |`, 'Manual | Manual, not executed |'],
+      problem: 'X1: "Manual, not executed" is not a state',
+    },
+    {
+      name: 'ENV-06.4: a manual state, executed',
+      change: [matrix, `${testFile} | Automated |`, 'Manual | Manual, executed |'],
+      problem: 'X1: "Manual, executed" is not a state',
     },
     {
       name: 'ENV-06.4: an automated row has no test case',
@@ -216,19 +223,14 @@ test.describe('ENV-06.3 to ENV-06.5: a wrong matrix fails', () => {
       problem: 'DEMO-01: no test in the files under "Checked by" has a title that starts with "DEMO-01.3: "',
     },
     {
-      name: 'ENV-06.4: an automated case of a manual row has no test',
-      change: ['tests/demo.spec.ts', "test('DEMO-02.1: fourth'", "test('another'"],
-      problem: 'DEMO-02: no test in the files under "Checked by" has a title that starts with "DEMO-02.1: "',
-    },
-    {
-      name: 'ENV-06.4: a partly manual row links no test',
-      change: [matrix, `${testFile}, manual: DEMO-02.2`, 'manual: DEMO-02.2'],
-      problem: 'DEMO-02: no test in the files under "Checked by" has a title that starts with "DEMO-02.1: "',
+      name: 'ENV-06.4: an automated row links no test',
+      change: [matrix, `${testFile} | Automated |`, '- | Automated |'],
+      problem: 'X1: no test in the files under "Checked by" has a title that starts with "X1: "',
     },
     {
       name: 'ENV-06.4: a linked test file does not exist',
-      change: [matrix, `${testFile}, manual: DEMO-02.2`, `${testFile}, [old](../tests/old.spec.ts), manual: DEMO-02.2`],
-      problem: 'DEMO-02: tests/old.spec.ts does not exist',
+      change: [matrix, `${testFile} | Automated |`, `${testFile}, [old](../tests/old.spec.ts) | Automated |`],
+      problem: 'X1: tests/old.spec.ts does not exist',
     },
     {
       name: 'ENV-06.4: a test case belongs to no row',

@@ -1,13 +1,12 @@
 import { test as setup } from '@playwright/test';
 import { apiKeyAuth, createRecord, openAdminApi, openApi, tokenAuth } from '../../src/api';
 import { createTestUser, type TestUser } from '../../src/builders';
-import { env } from '../../src/env';
 import { expect } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
-import { LoginPage } from '../../src/pages/login-page';
 import { apiUserRole, salesManagerRole, salespersonRole } from '../../src/roles';
+import { saveSharedSession } from '../../src/sessions';
 import { neverEmptySettings, readSettings } from '../../src/settings';
-import { saveSharedState, sessionFile, sharedUserKeys, type SharedUserKey } from '../../src/shared-state';
+import { saveSharedState, sharedUserKeys, type SharedUserKey } from '../../src/shared-state';
 
 // Names carry a suffix per run, so the suite can run again on the same instance
 // without meeting the users, or outdated roles, of an earlier run.
@@ -71,21 +70,5 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
 
   saveSharedState({ teamAId, teamBId, apiKey, users, settings });
 
-  for (const key of sharedUserKeys) {
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    const loginPage = new LoginPage(page);
-    await loginPage.goto();
-    await loginPage.logIn(users[key].userName, env.userPassword);
-    await expect(loginPage.userMenu).toBeVisible({ timeout: 30_000 });
-    await context.storageState({ path: sessionFile(key) });
-    await context.close();
-
-    // Prove that the saved session alone is enough, as the UI tests rely on it.
-    const savedContext = await browser.newContext({ storageState: sessionFile(key) });
-    const savedPage = new LoginPage(await savedContext.newPage());
-    await savedPage.goto();
-    await expect(savedPage.userMenu).toBeVisible({ timeout: 30_000 });
-    await savedContext.close();
-  }
+  for (const key of sharedUserKeys) await saveSharedSession(browser, key, users[key].userName);
 });

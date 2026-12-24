@@ -53,6 +53,16 @@ export async function requestToken(userName: string, password: string, portalId?
   }
 }
 
+/** Tries to log in through the API with a password, and returns the status: 200, or 401 for a refusal. */
+export async function logInStatus(userName: string, password: string, portalId?: string): Promise<number> {
+  const api = await openApi(passwordAuth(userName, password), portalId);
+  try {
+    return (await api.get('App/user')).status();
+  } finally {
+    await api.dispose();
+  }
+}
+
 /** Creates a record for test preparation, and throws if EspoCRM refuses it. */
 export async function createRecord(
   api: APIRequestContext,
