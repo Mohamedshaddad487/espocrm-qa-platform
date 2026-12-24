@@ -11,6 +11,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 | Roles and permissions | Which leads a Salesperson and a Sales Manager can see, edit and delete |
 | Leads | Creating a lead, the required name and the length limits of names |
 | Lead conversion | Converting a lead to an account, a contact and an opportunity, the refusal when a create permission is missing, and a second attempt to convert the same lead |
+| Accounts | Create, edit and delete, the length of the name, the option lists, website, email and phone values, copying and suggesting addresses, and duplicates |
 | Opportunities | The first stage, the probability of each stage, closing and reopening, and the limits of the probability |
 | REST API: records | Create, read, update and delete, read-only and restricted fields, linking, error answers, the duplicate check and version headers, paging and attachments |
 | Test environment | The mail server, background jobs, the readiness check, restoring system-wide settings, the test data builders and the check of the coverage matrix |
@@ -18,7 +19,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 Every test case is automated and runs in CI. All other features are planned. Each of them will be automated, or excluded with a reason. The [coverage matrix](docs/coverage-matrix.md#all-rows) lists every feature with its ticket, test cases and state.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
-- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [login form and sessions](docs/test-cases/sessions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [records through the API](docs/test-cases/api-records.md), [test environment](docs/test-cases/environment.md)
+- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [login form and sessions](docs/test-cases/sessions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [accounts](docs/test-cases/accounts.md), [records through the API](docs/test-cases/api-records.md), [test environment](docs/test-cases/environment.md)
 - [Coverage matrix](docs/coverage-matrix.md): every feature with its ticket, test cases and state, and how to update it
 - [Traceability matrix](docs/traceability-matrix.md): the requirements of the first version, with their sources
 - [Bug report format](docs/bug-report-format.md)

@@ -2,12 +2,13 @@
 
 ## Scope
 
-Five areas of the free core of EspoCRM 10.1.8:
+Six areas of the free core of EspoCRM 10.1.8:
 
 - login, sessions, roles and permissions
 - leads
 - lead conversion to an account, a contact and an opportunity
 - opportunity stages and probability
+- account fields, validation, addresses and duplicates
 - records, links, errors, paging and attachments through the REST API
 
 The other modules are planned but not tested yet. The [coverage matrix](coverage-matrix.md) lists every feature with its state.
