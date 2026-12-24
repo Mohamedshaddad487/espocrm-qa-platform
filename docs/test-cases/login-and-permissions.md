@@ -137,7 +137,7 @@ Step 4 expects 404 and not 403. EspoCRM answers 403 for a lead that exists but i
 | Type | Manual |
 | Status | **Not executed** |
 
-**Precondition:** a separate, fresh EspoCRM 10.1.8 instance with the **default** failed-login limit. Never use the instance of the automated suite: its limit is raised, and a block would stop every other test. One way is a second worktree with its own port, with the line `ESPOCRM_CONFIG_AUTH_MAX_FAILED_ATTEMPT_NUMBER` removed from its `compose.yaml` before `npm run app:reset`. Do not commit that change.
+**Precondition:** a separate, fresh EspoCRM 10.1.8 instance with the **default** failed-login limit. Never use the instance of the automated suite: its limit is raised, and a block would stop every other test. One way is a second worktree. In its `.env`, set a different `ESPOCRM_PORT` and `ESPOCRM_MAIL=off`, because the ports of the mail server would clash too. This case needs no mail server; to run one anyway, set different [mail ports](../../README.md#settings) instead. Remove the line `ESPOCRM_CONFIG_AUTH_MAX_FAILED_ATTEMPT_NUMBER` from its `compose.yaml` before `npm run app:reset`, and do not commit that change.
 
 **Data:** the administrator account, its correct password and any wrong password.
 
