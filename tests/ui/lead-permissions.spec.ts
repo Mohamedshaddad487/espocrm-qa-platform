@@ -1,5 +1,6 @@
 import { expect, test } from '../../src/fixtures';
 import { LeadPage } from '../../src/pages/lead-page';
+import { ListPage } from '../../src/pages/list-page';
 
 test('P3: a Salesperson finds the leads of their own team only', { tag: '@critical' }, async ({
   pageAs,
@@ -17,10 +18,10 @@ test('P3: a Salesperson finds the leads of their own team only', { tag: '@critic
     ['salespersonB', leadB],
   ] as const) {
     await test.step(`${user} finds only ${ownLead.name}`, async () => {
-      const leadPage = new LeadPage(await pageAs(user));
-      await leadPage.gotoList();
-      await leadPage.search(search);
-      await expect(leadPage.listedNames).toHaveText([ownLead.name]);
+      const leadList = new ListPage(await pageAs(user), 'Lead');
+      await leadList.goto();
+      await leadList.search(search);
+      await expect(leadList.listedNames).toHaveText([ownLead.name]);
     });
   }
 });
@@ -98,20 +99,20 @@ test.describe('P5: only the Sales Manager is offered to remove a lead', { tag: '
         teamsIds: [shared.teamAId],
         assignedUserId: shared.users[user].id,
       });
-      const leadPage = new LeadPage(await pageAs(user));
+      const leadList = new ListPage(await pageAs(user), 'Lead');
 
-      await leadPage.gotoList();
-      await leadPage.search(lead.name);
-      await expect(leadPage.listedNames).toHaveText([lead.name]);
+      await leadList.goto();
+      await leadList.search(lead.name);
+      await expect(leadList.listedNames).toHaveText([lead.name]);
 
-      await leadPage.openRowActions(lead.id);
-      const rowActions = leadPage.rowActions(lead.id);
+      await leadList.openRowActions(lead.id);
+      const rowActions = leadList.rowActions(lead.id);
       await expect(rowActions.getByText('Edit', { exact: true })).toBeVisible();
       await expect(rowActions.getByText('Remove', { exact: true })).toBeVisible({ visible: canRemove });
 
-      await leadPage.openBulkActions(lead.id);
-      await expect(leadPage.bulkActions.getByText('Follow', { exact: true })).toBeVisible();
-      await expect(leadPage.bulkActions.getByText('Remove', { exact: true })).toBeVisible({
+      await leadList.openBulkActions(lead.id);
+      await expect(leadList.bulkActions.getByText('Follow', { exact: true })).toBeVisible();
+      await expect(leadList.bulkActions.getByText('Remove', { exact: true })).toBeVisible({
         visible: canRemove,
       });
     });
