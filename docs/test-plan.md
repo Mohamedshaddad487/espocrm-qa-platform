@@ -71,7 +71,7 @@ Teams, roles and Users are not system-wide settings. The shared ones are created
 `setup` runs once on each instance. Each job except `tests` uploads its own HTML report.
 
 - **A new project** goes into a job in `.github/workflows/tests.yml`. Without that, `tests` fails and lists the tests that did not run.
-- **More tests:** the longest job decides how long a run takes. When that is `api-ui-hybrid`, replace its entry in the workflow by two, with `--shard=1/2` and `--shard=2/2` at the end of the command. Before that, shards save no time: with 97 tests this job took 160 seconds and `settings` 267. Each additional job needs more than a minute before its first test.
+- **More tests:** the longest job decides how long a run takes. When that is `api-ui-hybrid`, replace its entry in the workflow by two, with `--shard=1/2` and `--shard=2/2` at the end of the command. Before that, shards save no time: with 97 tests this job took about two and a half minutes, and `settings` four and a half. Each additional job needs more than a minute before its first test.
 - **After a failure**, "Re-run failed jobs" repeats only the jobs that failed, on a new instance.
 
 ## Tests that run a background job
