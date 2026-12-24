@@ -42,7 +42,15 @@ jobs:
         run: npm run env:create
 
       - name: Pull images
-        run: docker compose --profile mail pull --quiet
+        # Docker Hub sometimes refuses a request for a moment. Only this step is tried again:
+        # a failure of the installation or of a test must stay visible.
+        run: |
+          for try in 1 2 3 4; do
+            if docker compose --profile mail pull --quiet; then exit 0; fi
+            echo "::warning::Pulling the images failed (try $try of 4)."
+            if [ "$try" -lt 4 ]; then sleep $((try * 10)); fi
+          done
+          exit 1
 
       - name: Install EspoCRM
         run: npm run app:reset
