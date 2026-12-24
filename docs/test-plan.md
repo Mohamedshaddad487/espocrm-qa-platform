@@ -57,25 +57,26 @@ Before it reads the settings, `setup` fills in two that are empty on a new insta
 
 Teams, roles and Users are not system-wide settings. The shared ones are created in `setup`, because other tests depend on them, and a test can create more with the builders in `src/fixtures.ts`.
 
-**If a parallel test fails** in a local run, Playwright does not start the settings tests. The run is red and lists them as "did not run", so this never looks like a pass. They are left out on purpose: the run has to be repeated anyway. A test that passes on retry does not stop them. In CI, the settings tests run in any case.
+**If a parallel test fails** in a local run, Playwright does not start the settings tests. The run is red and lists them as "did not run", so this never looks like a pass. They are left out on purpose: the run has to be repeated anyway. A test that passes on retry does not stop them. In CI, the settings tests do not wait for the parallel tests, so a failure there does not stop them.
 
 **If a run is killed**, nothing can restore the setting. Run `npm run app:reset` before the next run. Nothing reports a config parameter that is still changed: a low limit of failed logins could block the address of all tests, and a password link could expire too soon. CI always starts from a new instance.
 
 ## Jobs in CI
 
-`npm test` runs every project on one instance. CI splits them into jobs that run at the same time:
+`npm test` runs every project on one instance. CI splits them into jobs. `checks` runs first. If it passes, the five jobs with tests run at the same time, and `tests` comes last:
 
 | Job | Runs |
 |---|---|
 | `checks` | Type checking, linting and the `docs` project. It needs no EspoCRM. |
-| `settings` | The `settings` project, on its own instance |
-| `api-ui-hybrid` | The `api`, `ui` and `hybrid` projects, on their own instance |
+| `settings-1` to `settings-3` | One third each of the `settings` project, still one test at a time |
+| `api-ui-hybrid-1` and `-2` | One half each of the `api`, `ui` and `hybrid` projects |
 | `tests` | Passes only when all other jobs have passed and every test ran in exactly one of them. A pull request needs this one. |
 
-`setup` runs once on each instance. Each job except `tests` uploads its own HTML report.
+Each of the five jobs has an instance of its own, and `setup` runs once on each. Each job except `tests` uploads its own HTML report.
 
+- **A new test** needs no change here. `scripts/settings-share.mjs` divides the files of `tests/settings` by their expected time: 5 seconds for each test, and more for the few slow tests that it names. A new settings test that takes longer than 30 seconds should be added there. A file always stays whole, because its tests can depend on each other. The other projects are divided by `--shard` of Playwright.
 - **A new project** goes into a job in `.github/workflows/tests.yml`. Without that, `tests` fails and lists the tests that did not run.
-- **More tests:** the longest job decides how long a run takes. When that is `api-ui-hybrid`, replace its entry in the workflow by two, with `--shard=1/2` and `--shard=2/2` at the end of the command. Before that, shards save no time: with 97 tests this job took about two and a half minutes, and `settings` four and a half. Each additional job needs more than a minute before its first test.
+- **When to add a job:** when the longest job takes more than six minutes in several runs, add one job to its group, and change the numbers of the whole group in the workflow (`1/3` becomes `1/4`). If one settings file alone takes most of a job, split that file instead. A job needs more than a minute before its first test, so more jobs than that save little. A free account runs 20 jobs at once: with up to six of these jobs, three pull requests fit. Before a seventh, count again.
 - **After a failure**, "Re-run failed jobs" repeats only the jobs that failed, on a new instance.
 
 ## Tests that run a background job
