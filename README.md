@@ -77,7 +77,7 @@ Run `npm run app:reset` after you change one of them.
 | `tests/api`, `tests/ui`, `tests/hybrid` | Tests by layer |
 | `tests/settings` | Tests that change a system-wide setting. They run last and one at a time. Tests that run a background job for all records are here too. |
 | `tests/docs` | Tests of the coverage check |
-| `scripts` | The commands behind `npm run env:create`, `app:reset` and `coverage:check` |
+| `scripts` | The commands behind `npm run env:create`, `app:reset` and `coverage:check`, and the check in CI that [every test ran once](docs/test-plan.md#jobs-in-ci) |
 | `src` | Page objects, API client, fixtures and test data builders |
 | `docs` | Test plan, test cases, coverage and traceability |
 

@@ -14,9 +14,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
+  # Everything that needs no EspoCRM.
+  checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,8 +36,65 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Create random passwords for this run
+        run: npm run env:create
+
+      - name: Run the tests of the coverage check
+        run: npm test -- --project=docs
+
+      - name: List all tests
+        run: npx playwright test --list --reporter=json > test-results/list.json
+
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-checks
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload results
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-checks
+          path: test-results/*.json
+          retention-days: 14
+
+  # Each job has its own EspoCRM, so the settings tests need not wait for the other tests. A new
+  # project must be added to a job here, or the last job fails. When to add a shard: docs/test-plan.md.
+  espocrm:
+    name: ${{ matrix.name }}
+    strategy:
+      # A failure in one job must not hide the results of the others.
+      fail-fast: false
+      matrix:
+        include:
+          - name: settings
+            # Without --no-deps, Playwright would run all other tests first.
+            run: |
+              npm test -- --project=setup
+              npm test -- --project=settings --no-deps
+          - name: api-ui-hybrid
+            run: npm test -- --project=api --project=ui --project=hybrid
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Without --with-deps: the runner has Chrome, so the libraries are there. Installing them again
+      # took longer than installing EspoCRM. The tests are headless and need only the headless shell.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --only-shell chromium
 
       - name: Create random passwords for this run
         run: npm run env:create
@@ -106,8 +164,8 @@ jobs:
       - name: Install EspoCRM
         run: npm run app:reset
 
-      - name: Run the full suite
-        run: npm test
+      - name: Run the tests
+        run: ${{ matrix.run }}
 
       - name: Show container logs
         if: failure()
@@ -124,7 +182,44 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.name }}
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Upload results
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-${{ matrix.name }}
+          path: test-results/results.json
+          retention-days: 14
+
+  # The check that a pull request needs. It must also run after a failure: GitHub counts a skipped
+  # check as passed.
+  tests:
+    needs: [checks, espocrm]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job passed
+        run: jq -e 'all(.[]; .result == "success")' <<< "$JOBS"
+        env:
+          JOBS: ${{ toJSON(needs) }}
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Download results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: results
+
+      - name: Check that every test ran in exactly one job
+        run: node scripts/all-tests-ran.mjs results/results-checks/list.json results/*/results.json

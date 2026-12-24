@@ -10,7 +10,15 @@ export default defineConfig({
   // another project depends on.
   grepInvert: env.withMail ? undefined : /@mail/,
   retries: isCI ? 1 : 0,
-  reporter: isCI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+  reporter: isCI
+    ? [
+        ['list'],
+        ['github'],
+        ['html', { open: 'never' }],
+        // For scripts/all-tests-ran.mjs.
+        ['json', { outputFile: 'test-results/results.json' }],
+      ]
+    : [['list'], ['html', { open: 'never' }]],
   use: {
     ...devices['Desktop Chrome'],
     baseURL: env.baseURL,
