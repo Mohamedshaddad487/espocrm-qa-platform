@@ -25,6 +25,9 @@ import type { PortalAccess, RoleDefinition } from './roles';
 import { changedSettings, readSettings, restoreSettings } from './settings';
 import { loadSharedState, sessionFile, type SharedState, type SharedUserKey } from './shared-state';
 
+/** The types of Users who log in with a password. */
+export type UserType = 'regular' | 'portal' | 'admin';
+
 interface TestFixtures {
   /** API client of the API User, which may read and change every sales record. */
   api: APIRequestContext;
@@ -54,8 +57,11 @@ interface TestFixtures {
   createUser: (data?: Record<string, unknown>) => Promise<TestUser>;
   /** Creates a portal with one User, who is linked to a new contact of a new account. */
   createPortalUser: (access: PortalAccess) => Promise<TestUser & { contactId: string; accountId: string }>;
-  /** Creates a regular User without a role or a portal User without access, for tests about both. */
-  createUserOfType: (type: 'regular' | 'portal') => Promise<TestUser>;
+  /**
+   * Creates a regular User without a role, a portal User without access or another administrator, for
+   * tests about more than one type.
+   */
+  createUserOfType: (type: UserType) => Promise<TestUser>;
   /**
    * Creates a regular User with a mailbox on the test mail server and an Email Account in EspoCRM
    * that sends from it and fetches to it. Tag the test `@mail`. To fetch, use
@@ -172,7 +178,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
 
   createUserOfType: async ({ createUser, createPortalUser }, use) => {
-    await use((type) => (type === 'portal' ? createPortalUser({}) : createUser()));
+    await use((type) => (type === 'portal' ? createPortalUser({}) : createUser({ type })));
   },
 
   createMailUser: async ({ apiAs, createRole, createUser }, use) => {
