@@ -52,7 +52,7 @@ for (const type of ['regular', 'portal'] as const) {
   });
 }
 
-test('AUTH-27.5: the other User must be a regular User', async ({ createUser, createUserOfType }) => {
+test('AUTH-27.5: the other User cannot be an administrator, a portal User or an unknown one', async ({ createUser, createUserOfType }) => {
   const administrator = await createUserOfType('admin');
   const user = await createUser();
   const statusAs = (target: { userName: string }) =>

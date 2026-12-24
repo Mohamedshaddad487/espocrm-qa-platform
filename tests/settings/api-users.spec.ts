@@ -49,18 +49,20 @@ test('AUTH-23.3: a new key ends the old one', async ({ admin, createApiUser }) =
   expect(await keyStatus(other)).toBe(200);
 });
 
-test('AUTH-23.4: only an administrator generates a new key', async ({
+test('AUTH-23.4: a Sales Manager and a portal User cannot generate a new key', async ({
   admin,
   apiAs,
   createApiUser,
   createPortalUser,
   shared,
 }) => {
-  // In team A, so that the Sales Manager can read this User and the refusal is about the key.
+  // In team A, so that the Sales Manager can read this User and the refusal is about the key. A
+  // portal User cannot read them, so for that one the refusal can have either reason.
   const user = await createApiUser('ApiKey', { teamsIds: [shared.teamAId] });
   const manager = await apiAs('salesManagerA');
   const portalUser = await apiAs(await createPortalUser({}));
   expect((await manager.get(`User/${user.id}`)).status()).toBe(200);
+  expect((await portalUser.get(`User/${user.id}`)).status()).toBe(403);
   await expect(await portalUser.get('App/user')).toHaveStatus(200);
 
   for (const client of [manager, portalUser]) {
@@ -71,7 +73,7 @@ test('AUTH-23.4: only an administrator generates a new key', async ({
   expect(await keyStatus(user)).toBe(401);
 });
 
-test('AUTH-23.5: a new key needs an API User', async ({ admin, createApiUser, createUser }) => {
+test('AUTH-23.5: no key is generated without an ID, for an unknown ID or for a regular User', async ({ admin, createApiUser, createUser }) => {
   const apiUser = await createApiUser('ApiKey');
   const { id } = await createUser();
   expect(await generateStatus(admin, {}), 'no ID').toBe(400);

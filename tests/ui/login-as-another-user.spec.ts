@@ -44,7 +44,7 @@ test('AUTH-27.1: an administrator logs in as a regular User with the link from t
   await expect(adminMenu.openedUserMenu.getByText('Administration', { exact: true })).toBeVisible();
 });
 
-test('AUTH-27.6: only the page of a regular User offers the login to an administrator', async ({
+test('AUTH-27.6: the page of a regular User offers the login to an administrator and not to a Sales Manager', async ({
   pageAs,
   createUser,
   createUserOfType,

@@ -26,7 +26,10 @@ export class LoginPage {
     this.userNameInput = page.getByLabel('Username');
     this.wrongCredentialsMessage = page.getByText('Wrong username/password');
     this.accessDeniedMessage = page.getByText('Access denied', { exact: true });
-    this.maintenanceMessage = page.getByText('The application currently is in maintenance mode.');
+    // Not by its text alone: the notice for administrators starts with the same sentence.
+    this.maintenanceMessage = page
+      .locator('#notification')
+      .filter({ hasText: 'The application currently is in maintenance mode.' });
     this.maintenanceNotice = page.locator('.modal-dialog').filter({ hasText: 'Only admin users have access.' });
     this.userNameRequiredMessage = page.getByText('Username can not be empty', { exact: true });
     this.loggedOutMessage = page.getByText('Logged out. The session is inactive.');

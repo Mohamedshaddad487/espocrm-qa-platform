@@ -62,7 +62,7 @@ for (const type of ['regular', 'admin'] as const) {
   });
 }
 
-test('AUTH-26.2: an excluded User gets in from any address', async ({ createUser, loginClient, restriction }) => {
+test('AUTH-26.2: an excluded User gets in from an address that is not listed', async ({ createUser, loginClient, restriction }) => {
   const first = await createUser();
   const second = await createUser();
   const statuses = async () => [
@@ -117,7 +117,7 @@ for (const { title, listed, inside, outside } of [
   });
 }
 
-test('AUTH-26.5: the list accepts only addresses and ranges', async ({ admin }) => {
+test('AUTH-26.5: the list checks each new item', async ({ admin }) => {
   const name = 'authIpAddressWhitelist';
   const save = (item: string) => admin.put('Settings', { data: { [name]: [item] } });
   for (const item of ['192.0.2.1', '192.0.2.0/24', '192.0.2.1/32', '2001:db8::1', '2001:db8::/128']) {
