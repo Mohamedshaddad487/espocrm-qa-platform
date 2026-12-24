@@ -23,7 +23,7 @@ The fields of an account, what EspoCRM accepts in them, and how it finds duplica
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| ACC-01.1 | Happy path | Create an account with only a name, rename it and delete it through the API | 200 each time, then 404 | [CRUD operations][CRUD] |
+| ACC-01.1 | Happy path | Create an account with only a name, rename it and delete it through the API | 200 each time, then 404 | [CRUD operations][CRUD]; 404 observed |
 | ACC-01.2 | Negative, boundary | Create without a name, with an empty one, only spaces, `null`, `<b>` or `=`. Then create with a name between spaces, and rename to each refused value. | 400 with the field `name` and the rule `required` or `pattern`. Nothing is saved or changed. The spaces around a name are cut off. | [Account fields][Entity]; [pattern](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/app/regExpPatterns.json) |
 | ACC-01.3 | Roles | A User who reads all accounts, and edits and deletes only their own, updates and deletes one of nobody, then one of their own | 403 twice and nothing changes, then 200 twice | [Roles][] |
 | ACC-01.4 | Happy path, negative | In the UI, save an empty form, then enter only a name. Change the name and remove the account. | "Name is required" and nothing is sent. Then the account is saved, shows the new name and is gone after **Remove**. | [Account fields][Entity]; messages observed |
@@ -82,9 +82,9 @@ The default layouts of 10.1.8 [do not show the SIC code](https://github.com/espo
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| ACC-04.1 | Happy path, negative, boundary | Websites: a domain, an address with `https` between spaces and one of 255 characters. No dot, a space, only `http://` and 256 characters. | The valid ones are saved without the outer spaces. The others answer 400 with `valid` or `maxLength`, on create and update. | [Website check](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/FieldValidators/UrlType.php) |
+| ACC-04.1 | Happy path, negative, boundary | Websites: a domain, an address with `https` between spaces and one of 255 characters. No dot, a space, only `http://` and 256 characters. | The valid ones are saved without the outer spaces. The others answer 400 with `valid` or `maxLength`, on create and update. | [Website check](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/FieldValidators/UrlType.php); [limit of 255](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/FieldValidators/VarcharType.php) |
 | ACC-04.2 | Happy path, negative, boundary | Email addresses: one with `+` between spaces and one of 254 characters. No `@`, no domain, no name, a space, a domain without a dot and 255 characters. | As ACC-04.1, with the rule `emailAddress` | [Email check](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/FieldValidators/EmailType.php); the limit of 254 is observed |
-| ACC-04.3 | Happy path, negative | Phone numbers: international, with and without spaces. Without `+`, in national form, with a letter and too short. | The valid ones are saved without spaces and hyphens. The others answer 400 with `valid`. | [Phone check](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/FieldValidators/PhoneType.php); [international format](https://docs.espocrm.com/administration/phone-numbers/) |
+| ACC-04.3 | Happy path, negative | Phone numbers: international, with and without spaces. Without `+`, in national form, with a letter and too short. | The valid ones are saved without spaces and hyphens. The others answer 400 with `valid`. | [Phone check](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/FieldValidators/PhoneType.php); [international format](https://docs.espocrm.com/administration/phone-numbers/); [clean-up](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/FieldSanitizers/Phone.php) |
 | ACC-04.4 | Negative, boundary | Lists of addresses and numbers: 10 entries, then 11, a wrong second entry and an unknown phone type | 10 are accepted. The others answer 400 with `maxCount`, `emailAddress` or `valid`, and nothing is saved. | [Default limits](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/defaults/config.php); [Account fields][Entity] |
 | ACC-04.5 | Negative | Enter an invalid value in all three fields of the form and save, then correct them | A message for each field and nothing is sent. Then one request saves the account. | Messages observed on 10.1.8 |
 | ACC-04.6 | Boundary | Turn the international format off. Create with a number of 36 characters, then of 37. | 200, then 400 with `maxLength` | [Phone number length](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/entityDefs/PhoneNumber.json) |
@@ -98,8 +98,8 @@ The default layouts of 10.1.8 [do not show the SIC code](https://github.com/espo
 | | |
 |---|---|
 | Requirement | The form copies the billing address to the shipping address. It suggests cities, states and countries that an administrator configured. |
-| Design technique | State transition of the copy button; equivalence classes: configured value, other value |
-| Type | Automated, UI; one API case for roles |
+| Design technique | State transition of the copy button; equivalence classes: configured value, other value, nothing configured; boundary values of length |
+| Type | Automated, UI; API for roles and lengths |
 | Status | Runs in CI |
 
 | Case | Kind | Steps | Expected result | Source |
@@ -108,10 +108,12 @@ The default layouts of 10.1.8 [do not show the SIC code](https://github.com/espo
 | ACC-05.2 | Happy path, negative | Set two cities in **Settings**, type the start of one into both addresses, choose it. Then enter another city and save. The same for states. | Only the matching value is suggested. A value that is not in the list is saved too. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/client/src/views/fields/address.ts) |
 | ACC-05.3 | Happy path | Add two address countries, type the start of one into both addresses and choose it | Only the matching country is suggested | [Countries](https://docs.espocrm.com/administration/addresses/#countries) |
 | ACC-05.4 | Roles | A regular User adds an address country | 403 and nothing saved. The administrator can. | [Countries](https://docs.espocrm.com/administration/addresses/#countries); status observed |
+| ACC-05.5 | Negative | With no city list, state list or address country, type into the three inputs. Then configure one value for each and type the same again. | No suggestion at first, then the value | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/client/src/views/fields/address.ts); [countries](https://docs.espocrm.com/administration/addresses/#countries) |
+| ACC-05.6 | Boundary | For billing and shipping: create with a street of 255 characters, a city, state and country of 100 and a postal code of 40. Then create and update with each part one longer. | The longest values are saved as sent. One more answers 400 with the field and `maxLength`, and nothing is saved or changed. | [Address parts](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/fields/address.json) |
 
-ACC-05.2 to ACC-05.4 are in `tests/settings`, because settings and address countries apply to every User. The city and state lists are restored by the settings check. Address countries are records, so the test removes its own and checks that.
+ACC-05.2 to ACC-05.5 are in `tests/settings`, because settings and address countries apply to every User. The city and state lists are restored by the settings check. Address countries are records, so the tests remove their own, also those of a run that was killed, and check that.
 
-**Boundaries:** do not apply. The row has no limit.
+**Boundaries:** ACC-05.6.
 
 **Roles:** ACC-05.4. Only the administrator changes settings: [ENV-04.3](environment.md#env-04-serial-project-for-settings-tests).
 
@@ -126,9 +128,9 @@ ACC-05.2 to ACC-05.4 are in `tests/settings`, because settings and address count
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| ACC-06.1 | Negative | Create a second account with the same name, in upper case and between spaces. Then with another name. | 409 `duplicate` with the existing record, and nothing saved. 200 for the other name. | [Duplicate check fields](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Modules/Crm/Resources/metadata/scopes/Account.json); [source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/DuplicateWhereBuilders/General.php) |
-| ACC-06.2 | Negative | Another name with the same email address, in upper case, and as the second address of a list. Then with another address. | As ACC-06.1 | As ACC-06.1 |
-| ACC-06.3 | Boundary | Two accounts with the same phone number and website | 200 both times. Only name and email are compared. | As ACC-06.1 |
+| ACC-06.1 | Negative | Create a second account with the same name, in upper case and between spaces. Then with another name. | 409 `duplicate` with the existing record, and nothing saved. 200 for the other name. | [Duplicate check fields](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Modules/Crm/Resources/metadata/scopes/Account.json); [source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/DuplicateWhereBuilders/General.php); letter case and spaces observed |
+| ACC-06.2 | Negative | Another name with the same email address, in upper case, and as the second address of a list. Then with another address. | As ACC-06.1 | As ACC-06.1; letter case observed |
+| ACC-06.3 | Boundary | Two accounts with the same phone number and website | 200 both times, and both accounts hold the two values. Only name and email are compared. | As ACC-06.1 |
 | ACC-06.4 | Boundary | Give an existing account the name and email address of another | 200. Updates are not checked for accounts. | [Duplicate check](https://docs.espocrm.com/development/duplicate-check/#checking-for-duplicates-when-update) |
 | ACC-06.5 | Roles | A User who reads only their own accounts creates one with the email address of an account of nobody | 200. A User who reads all gets 409. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Core/Duplicate/Finder.php) |
 | ACC-06.6 | Negative | In the UI, save an account with a used name, then one with a used email address. Select **Cancel**, save again and select **Create**. | The warning links the existing account. **Cancel** saves nothing and keeps the form. **Create** saves the account. | Observed on 10.1.8 |

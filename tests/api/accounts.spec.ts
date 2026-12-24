@@ -1,13 +1,19 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { validationFailure } from '../../src/api';
 import { expect } from '../../src/fixtures';
-import { randomSuffix } from '../../src/names';
+import { randomSuffix, uniquePhoneNumber } from '../../src/names';
 import { ok, read, test, where, type Page } from './rest-support';
 
 /** How many accounts have exactly this value. */
 async function count(api: APIRequestContext, attribute: string, value: string): Promise<number> {
   const query = where('equals', attribute, value).toString();
   return (await read<Page>(api, `Account?${query}`)).total;
+}
+
+/** The accounts whose name starts with `prefix`, to compare with those that must have been saved. */
+async function idsNamed(api: APIRequestContext, prefix: string): Promise<string[]> {
+  const query = where('startsWith', 'name', prefix).toString();
+  return (await read<Page>(api, `Account?${query}&maxSize=50`)).list.map(({ id }) => id).sort();
 }
 
 /** A 400 that names the field and the broken rule. */
@@ -145,7 +151,7 @@ for (const [field, option] of [
       await expectInvalid(await user.put(path, { data: { [field]: value } }), field, 'valid');
     }
     expect(await read(api, path)).toEqual(before);
-    expect(await count(api, 'name', `${name} refused`)).toBe(0);
+    expect(await idsNamed(api, name)).toEqual([id]);
 
     // The empty option.
     await ok(await user.put(path, { data: { [field]: '' } }));
@@ -168,7 +174,7 @@ test('ACC-03.2: a SIC code of 40 characters is saved and one of 41 is refused', 
 
   const data = { name: `${name} refused`, sicCode: `${longest}1` };
   await expectInvalid(await user.post('Account', { data }), 'sicCode', 'maxLength');
-  expect(await count(api, 'name', data.name)).toBe(0);
+  expect(await idsNamed(api, name)).toEqual([id]);
   await expectInvalid(await user.put(path, { data: { sicCode: data.sicCode } }), 'sicCode', 'maxLength');
   expect(await read(api, path)).toEqual(before);
 });
@@ -217,10 +223,14 @@ const contactData: {
   {
     title: 'ACC-04.3: phoneNumber accepts valid values and refuses the others',
     field: 'phoneNumber',
-    valid: () => [
-      ['+12015550123', '+12015550123'],
-      ['+1 201-555-0124', '+12015550124'],
-    ],
+    valid: () => {
+      const [plain, other] = [uniquePhoneNumber(), uniquePhoneNumber()];
+      const spaced = `+1 ${other.slice(2, 5)}-${other.slice(5, 8)}-${other.slice(8)}`;
+      return [
+        [plain, plain],
+        [spaced, other],
+      ];
+    },
     invalid: () => [
       ['12015550123', 'valid'],
       ['(201) 555-0123', 'valid'],
@@ -238,10 +248,13 @@ for (const { title, field, valid, invalid } of contactData) {
   }) => {
     const { api: user } = await actAs('accountEditor');
     const name = uniqueName('ACC-04');
+    const accepted: string[] = [];
     let path = '';
     for (const [sent, saved] of valid()) {
       const data = { name: `${name} ${randomSuffix()}`, [field]: sent };
-      path = `Account/${(await ok(await user.post('Account', { data }))).id}`;
+      const { id } = await ok(await user.post('Account', { data }));
+      accepted.push(id);
+      path = `Account/${id}`;
       expect((await read(api, path))[field]).toBe(saved);
     }
     const before = await read(api, path);
@@ -251,7 +264,7 @@ for (const { title, field, valid, invalid } of contactData) {
       await expectInvalid(await user.post('Account', { data }), field, rule);
       await expectInvalid(await user.put(path, { data: { [field]: value } }), field, rule);
     }
-    expect(await count(api, 'name', `${name} refused`)).toBe(0);
+    expect(await idsNamed(api, name)).toEqual(accepted.sort());
     expect(await read(api, path)).toEqual(before);
   });
 }
@@ -265,29 +278,53 @@ test('ACC-04.4: every entry of a list of email addresses or phone numbers is che
   const name = uniqueName('ACC-04');
   const addresses = (n: number) => Array.from({ length: n }, () => `acc.${randomSuffix()}@example.com`);
   const numbers = (n: number) =>
-    Array.from({ length: n }, (_, i): [string, string] => [`+120155501${10 + i}`, 'Office']);
+    Array.from({ length: n }, (): [string, string] => [uniquePhoneNumber(), 'Office']);
   const create = (suffix: string, data: object) =>
-    user.post('Account', {
-      data: { name: `${name} ${suffix}`, ...data },
-      // Other runs of this test use the same phone numbers.
-      headers: { 'X-Skip-Duplicate-Check': 'true' },
-    });
+    user.post('Account', { data: { name: `${name} ${suffix}`, ...data } });
 
-  await ok(await create('emails', emails(...addresses(10))));
-  await ok(await create('phones', phones(...numbers(10))));
+  const accepted = [
+    (await ok(await create('emails', emails(...addresses(10))))).id,
+    (await ok(await create('phones', phones(...numbers(10))))).id,
+  ];
 
   const refused: [object, string, string][] = [
     [emails(...addresses(1), 'plain'), 'emailAddress', 'emailAddress'],
     [emails(...addresses(11)), 'emailAddress', 'maxCount'],
-    [phones(['+12015550123', 'Office'], ['abc', 'Mobile']), 'phoneNumber', 'valid'],
-    [phones(['+12015550123', 'Home']), 'phoneNumber', 'valid'],
+    [phones(...numbers(1), ['abc', 'Mobile']), 'phoneNumber', 'valid'],
+    [phones([uniquePhoneNumber(), 'Home']), 'phoneNumber', 'valid'],
     [phones(...numbers(11)), 'phoneNumber', 'maxCount'],
   ];
   for (const [data, field, rule] of refused) {
     await expectInvalid(await create('refused', data), field, rule);
   }
-  expect(await count(api, 'name', `${name} refused`)).toBe(0);
+  expect(await idsNamed(api, name)).toEqual(accepted.sort());
 });
+
+/** The longest value of each part of an address. */
+const addressLimits = { Street: 255, City: 100, State: 100, Country: 100, PostalCode: 40 };
+
+for (const kind of ['billing', 'shipping']) {
+  test(`ACC-05.6: each part of the ${kind} address has a length limit`, async ({ actAs, api, uniqueName }) => {
+    const { api: user } = await actAs('accountEditor');
+    const name = uniqueName('ACC-05');
+    const limits = Object.entries(addressLimits).map(([part, length]) => [`${kind}Address${part}`, length] as const);
+    const longest = Object.fromEntries(limits.map(([field, length]) => [field, 'a'.repeat(length)]));
+
+    const { id } = await ok(await user.post('Account', { data: { name, ...longest } }));
+    const path = `Account/${id}`;
+    const before = await read(api, path);
+    expect(before).toMatchObject(longest);
+
+    for (const [field, length] of limits) {
+      const tooLong = { [field]: 'a'.repeat(length + 1) };
+      const data = { name: `${name} refused`, ...longest, ...tooLong };
+      await expectInvalid(await user.post('Account', { data }), field, 'maxLength');
+      await expectInvalid(await user.put(path, { data: tooLong }), field, 'maxLength');
+    }
+    expect(await idsNamed(api, name)).toEqual([id]);
+    expect(await read(api, path)).toEqual(before);
+  });
+}
 
 test('ACC-06.1: an account with the name of another is refused', { tag: '@critical' }, async ({
   actAs,
@@ -328,22 +365,25 @@ test('ACC-06.2: an account with the email address of another is refused', { tag:
     await expect(response).toHaveStatus(409);
     expect(await response.json()).toEqual([expect.objectContaining({ id })]);
   }
-  expect(await count(api, 'name', name)).toBe(0);
+  expect(await idsNamed(api, name)).toEqual([]);
 
-  await ok(await user.post('Account', { data: { name, emailAddress: `other.${email}` } }));
+  const other = await ok(await user.post('Account', { data: { name, emailAddress: `other.${email}` } }));
+  expect(await idsNamed(api, name)).toEqual([other.id]);
 });
 
 test('ACC-06.3: the same phone number or website is not a duplicate', async ({ actAs, uniqueName }) => {
   const { api: user } = await actAs('accountEditor');
   const shared = {
-    phoneNumber: `+1201${Math.floor(1_000_000 + Math.random() * 9_000_000)}`,
+    phoneNumber: uniquePhoneNumber(),
     website: `${randomSuffix()}.example.com`,
   };
-  await ok(await user.post('Account', { data: { name: uniqueName('ACC-06'), ...shared } }));
+  const first = await ok(await user.post('Account', { data: { name: uniqueName('ACC-06'), ...shared } }));
 
   const response = await user.post('Account', { data: { name: uniqueName('ACC-06'), ...shared } });
 
   await expect(response).toHaveStatus(200);
+  const second = (await response.json()) as { id: string };
+  for (const { id } of [first, second]) expect(await read(user, `Account/${id}`)).toMatchObject(shared);
 });
 
 test('ACC-06.4: an existing account can be given the name and email address of another', async ({

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { extraRoleId, type ExtraRole } from '../../src/extra-roles';
 import { expect, test as base } from '../../src/fixtures';
-import { randomSuffix } from '../../src/names';
+import { randomSuffix, uniquePhoneNumber } from '../../src/names';
 import { AccountPage, addressParts } from '../../src/pages/account-page';
 import { ListPage } from '../../src/pages/list-page';
 import { read, where, type Page as Records } from '../api/rest-support';
@@ -144,7 +144,7 @@ test('ACC-04.5: the form shows which contact values are invalid and saves nothin
   await accountPage.fillForm({
     website: 'example.com',
     emailAddress: `acc.${randomSuffix()}@example.com`,
-    phoneNumber: '+12015550123',
+    phoneNumber: uniquePhoneNumber(),
   });
   await accountPage.saveButton.click();
   await expect(page).toHaveURL(savedAccountUrl);
