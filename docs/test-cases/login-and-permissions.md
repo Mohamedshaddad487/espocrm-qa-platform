@@ -134,20 +134,25 @@ Step 4 expects 404 and not 403. EspoCRM answers 403 for a lead that exists but i
 |---|---|
 | Requirement | R3: Too many failed logins from one IP address are blocked for a time |
 | Design technique | Boundary values: 10 failed logins are allowed, the 11th passes the limit |
-| Type | Manual |
-| Status | **Not executed** |
+| Type | Automated, API, in the `settings` project |
+| Status | Runs in CI |
 
-**Precondition:** a separate, fresh EspoCRM 10.1.8 instance with the **default** failed-login limit. Never use the instance of the automated suite: its limit is raised, and a block would stop every other test. One way is a second worktree. In its `.env`, set a different `ESPOCRM_PORT` and `ESPOCRM_MAIL=off`, because the ports of the mail server would clash too. This case needs no mail server; to run one anyway, set different [mail ports](../../README.md#settings) instead. Remove the line `ESPOCRM_CONFIG_AUTH_MAX_FAILED_ATTEMPT_NUMBER` from its `compose.yaml` before `npm run app:reset`, and do not commit that change.
+**Precondition:** the limit of failed logins has its default, 10. The instance has a raised limit, so the test sets the default and puts the raised limit back afterwards, also when it fails. The period is never changed, so it is the default of EspoCRM, 60 seconds.
 
-**Data:** the administrator account, its correct password and any wrong password.
+**Two addresses:** EspoCRM blocks an IP address, and all other tests share one with the administrator. So the logins of this case come from a container with its own address. Before it lowers the limit, the test waits until the failed logins of earlier tests no longer count.
 
-| Step | Expected result |
-|---|---|
-| 1. Log in with the correct password, then log out | The login works |
-| 2. Within 60 seconds, log in 10 times with a wrong password | Each attempt shows "Wrong username/password" |
-| 3. Still within the same 60 seconds, log in with the correct password, then log out | The login works, because the limit is not passed yet |
-| 4. Still within the same 60 seconds, log in once more with a wrong password | Refused. This is the 11th failure. |
-| 5. Immediately log in with the correct password | Refused, although the password is correct |
-| 6. Wait until more than 60 seconds have passed since the last failed attempt, then log in with the correct password | The login works again |
+**Data:** a new regular User, their correct password and a wrong password. Each login is a `GET App/user`, the request that the login form sends.
 
-**Notes for the tester:** time the attempts, because steps 2 to 5 must fit into 60 seconds. If typing is too slow, start again after a 60 second pause. Record the exact message of step 5.
+| Step | Expected result | Source |
+|---|---|---|
+| 1. From the container, log in with the correct password | 200 | Control |
+| 2. Log in 10 times with a wrong password | 401 each time | Status observed on 10.1.8 |
+| 3. Log in with the correct password | 200, because the limit is reached but not passed | [`authMaxFailedAttemptNumber`](https://docs.espocrm.com/administration/config-params/) in the EspoCRM docs |
+| 4. Log in once more with a wrong password | 401. This is the 11th failure. | As in step 2 |
+| 5. Log in with the correct password | 403, although the password is correct | As in step 3; status observed on 10.1.8 |
+| 6. From the address of the other tests, log in as the same User, and send a request as the administrator | 200 for both: only the address of the container is blocked | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Core/Authentication/Hook/Hooks/FailedAttemptsLimit.php) |
+| 7. From the container, repeat the login of step 5 about once a second until it works | 403 at first, then 200. This is not earlier than 60 seconds after the first failure, and it happens within 75 seconds of step 6. | [`authFailedAttemptsPeriod`](https://docs.espocrm.com/administration/config-params/) in the EspoCRM docs |
+
+The block ends when the first failure is older than the period, because only 10 failures are left then. Refused logins during the block do not make it longer.
+
+**Not covered:** what the login form shows during the block, because the browser has the same address as all other tests. Also not covered is the separate limit for one user name, which is off by default.

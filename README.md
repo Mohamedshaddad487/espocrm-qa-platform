@@ -1,25 +1,24 @@
 # espocrm-qa-platform
 
-Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, written with Playwright and TypeScript. The tests use the REST API and the web UI of a clean instance that runs in Docker.
+Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, written with Playwright and TypeScript. The tests use the REST API and the web UI of a clean instance that runs in Docker.
 
 ## What is tested so far
 
 | Area | Tested so far |
 |---|---|
-| Login | Valid and wrong passwords in the UI, and API requests without valid credentials. Manual and not executed yet: the block after repeated failed logins. |
+| Login | Valid and wrong passwords in the UI, API requests without valid credentials, and the block of an IP address after too many failed logins |
 | Roles and permissions | Which leads a Salesperson and a Sales Manager can see, edit and delete |
 | Leads | Creating a lead, the required name and the length limits of names |
-| Lead conversion | Converting a lead to an account, a contact and an opportunity, and the refusal when a create permission is missing. Manual and not executed yet: a second attempt to convert the same lead. |
+| Lead conversion | Converting a lead to an account, a contact and an opportunity, the refusal when a create permission is missing, and a second attempt to convert the same lead |
 | Opportunities | The first stage, the probability of each stage, closing and reopening, and the limits of the probability |
 | Test environment | The mail server, background jobs, the readiness check, restoring system-wide settings, the test data builders and the check of the coverage matrix |
 
-All other features are planned. The [coverage matrix](docs/coverage-matrix.md#all-rows) lists every feature with its ticket, test cases and state.
+Every test case is automated and runs in CI. All other features are planned. Each of them will be automated, or excluded with a reason. The [coverage matrix](docs/coverage-matrix.md#all-rows) lists every feature with its ticket, test cases and state.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
 - Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
 - [Coverage matrix](docs/coverage-matrix.md): every feature with its ticket, test cases and state, and how to update it
 - [Traceability matrix](docs/traceability-matrix.md): the requirements of the first version, with their sources
-- [Exploratory charter for lead conversion](docs/exploratory/lead-conversion.md), not executed
 - [Bug report format](docs/bug-report-format.md)
 
 ## Run it
@@ -45,7 +44,7 @@ npm test
 | `npm run typecheck` and `npm run lint` | Static checks, also run in CI |
 | `docker compose --profile "*" down --volumes` | Remove the instance, the mail server and all data |
 
-If a run is killed while a settings test is running, run `npm run app:reset` before the next one. The changed setting could still be there, and the next run would take it for the normal value.
+If a run is killed while a settings test is running, run `npm run app:reset` before the next one. The changed setting could still be there and affect every test.
 
 **With or without the mail server:** `npm run app:reset` starts EspoCRM, its database and a test mail server, and `npm test` runs every test, as in CI. To work with the application and the database only, put `ESPOCRM_MAIL=off` in `.env` and run `npm run app:reset`. `npm test` then leaves out the tests tagged `@mail` and runs all others. CI does not check this mode. A plain `docker compose up` also starts these two containers only.
 
@@ -72,14 +71,14 @@ Run `npm run app:reset` after you change one of them.
 
 | Path | Content |
 |---|---|
-| `compose.yaml` | EspoCRM, MariaDB and the test mail server, used locally and in CI |
+| `compose.yaml` | EspoCRM, MariaDB, the test mail server and the extra containers that some tests start, used locally and in CI |
 | `tests/setup` | Creates the shared teams, roles, Users and login sessions, once per run |
 | `tests/api`, `tests/ui`, `tests/hybrid` | Tests by layer |
 | `tests/settings` | Tests that change a system-wide setting. They run last and one at a time. Tests that run a background job for all records are here too. |
 | `tests/docs` | Tests of the coverage check |
 | `scripts` | The commands behind `npm run env:create`, `app:reset` and `coverage:check` |
 | `src` | Page objects, API client, fixtures and test data builders |
-| `docs` | Manual test documents |
+| `docs` | Test plan, test cases, coverage and traceability |
 
 **Before you write a test that changes a system-wide setting**, read [the rule](docs/test-plan.md#tests-that-change-a-system-wide-setting). There are also rules for [tests that need their own User](docs/test-plan.md#tests-that-need-their-own-user), [tests that run a background job](docs/test-plan.md#tests-that-run-a-background-job), [tests that need mail](docs/test-plan.md#tests-that-need-mail) and [known defects](docs/test-plan.md#known-defects). The builders for records, roles and Users are described in `src/fixtures.ts`.
 

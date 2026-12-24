@@ -10,11 +10,9 @@ The [traceability matrix](traceability-matrix.md) is the view from the other sid
 |---|---|---|
 | `Planned` | Nothing is tested yet. The ticket is open. | No |
 | `Automated` | Every test case of the row has an automated test, which runs in CI | Yes |
-| `Manual, not executed` | At least one test case needs a person, and nobody has run it yet | Yes |
-| `Manual, executed` | At least one test case needs a person, and a person has run every one of them. The test case file has the result. | Yes |
 | `Excluded: reason` | Left out on purpose, for the reason given | Yes |
 
-"Final" means that the ticket can close. It does not mean that a manual case has been run.
+"Final" means that the ticket can close. A feature is automated, or excluded with a reason. The check below also accepts the states `Manual, not executed` and `Manual, executed`, but this project does not use them.
 
 ## How to update your rows
 
@@ -22,7 +20,7 @@ Do this in the pull request that closes the ticket:
 
 1. Write the test cases in `docs/test-cases`. Give each case the ID of its row and a number, such as `LEAD-05.1`, as a heading (`## LEAD-05.1: ...`) or in the first column of a table.
 2. Start the title of each automated test with the ID of its case, written out: `LEAD-05.1: ...`.
-3. In the row, list all its cases, link the test files in **Checked by**, and set the state. If a person checks every case, write only `Manual` in **Checked by**. If a person checks only some of them, link the test files and add the manual cases, such as `manual: LEAD-05.4`. You can shorten a list of cases: `LEAD-05.1 to LEAD-05.4` stands for four.
+3. In the row, list all its cases, link the test files in **Checked by**, and set the state. You can shorten a list of cases: `LEAD-05.1 to LEAD-05.4` stands for four.
 4. Write "Closes #43" in the text of the pull request, with the number of your ticket. Repeat the word for each ticket: "Closes #43, closes #44".
 5. Run `npm run coverage:check`.
 
@@ -35,7 +33,7 @@ If a ticket gets, loses or renames a row, change the table here too.
 - a row is still `Planned` and its ticket is closed, or the pull request says that it closes the ticket
 - a row of a ticket is missing here, is here twice, or has another ticket or feature name
 - a state is unknown, or an excluded row has no reason
-- an automated or manual row has no test cases
+- an automated row has no test cases
 - the cases of a row differ from those in the test case files, or a case there belongs to no row
 - a linked test file does not exist, or an automated case has no test in the linked files
 
@@ -96,7 +94,7 @@ The cases of the first version, such as P1 and L1, have no row number in their t
 | ENV-06 | Public coverage matrix | [#37](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/37) | [ENV-06.1 to ENV-06.6](test-cases/environment.md#env-06-public-coverage-matrix) | [`tests/docs/coverage-check.spec.ts`](../tests/docs/coverage-check.spec.ts) | Automated |
 | P1 | Valid login and wrong password | [#2](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/2) | [P1](test-cases/login-and-permissions.md#p1-valid-login-works-wrong-password-is-refused) | [`tests/ui/login.spec.ts`](../tests/ui/login.spec.ts) | Automated |
 | P2 | Request without valid credentials | [#2](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/2) | [P2](test-cases/login-and-permissions.md#p2-request-without-valid-credentials) | [`tests/api/authentication.spec.ts`](../tests/api/authentication.spec.ts) | Automated |
-| M1 | Login lockout | [#2](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/2) | [M1](test-cases/login-and-permissions.md#m1-login-lockout) | Manual | Manual, not executed |
+| M1 | Login lockout | [#2](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/2) | [M1](test-cases/login-and-permissions.md#m1-login-lockout) | [`tests/settings/login-lockout.spec.ts`](../tests/settings/login-lockout.spec.ts) | Automated |
 | AUTH-04 | Login form validation | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
 | AUTH-05 | Inactive and unknown users | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
 | AUTH-06 | Logout | [#38](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/38) | - | - | Planned |
@@ -189,7 +187,7 @@ The cases of the first version, such as P1 and L1, have no row number in their t
 | LEAD-25 | Print a lead to PDF | [#56](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/56) | - | - | Planned |
 | C1 | Full conversion | [#5](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/5) | [C1](test-cases/lead-conversion.md#c1-convert-a-lead-to-an-account-a-contact-and-an-opportunity) | [`tests/hybrid/lead-conversion.spec.ts`](../tests/hybrid/lead-conversion.spec.ts) | Automated |
 | C3 | Conversion with a missing create permission | [#5](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/5) | [C3](test-cases/lead-conversion.md#c3-conversion-with-a-missing-create-permission) | [`tests/api/lead-conversion.spec.ts`](../tests/api/lead-conversion.spec.ts) | Automated |
-| M4 | Converting a lead twice | [#5](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/5) | [M4](test-cases/lead-conversion.md#m4-convert-a-lead-twice) | Manual | Manual, not executed |
+| M4 | Converting a lead twice | [#5](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/5) | [M4](test-cases/lead-conversion.md#m4-convert-a-lead-twice) | [`tests/hybrid/lead-conversion.spec.ts`](../tests/hybrid/lead-conversion.spec.ts) | Automated |
 | CONV-04 | Convert to only some record types (C2) | [#57](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/57) | - | - | Planned |
 | CONV-05 | Nothing selected | [#57](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/57) | - | - | Planned |
 | CONV-06 | Fields carried over | [#57](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/57) | - | - | Planned |

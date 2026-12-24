@@ -18,7 +18,7 @@ Copy this and replace everything in angle brackets.
 
 | | |
 |---|---|
-| Found by | <test case ID, or exploratory session> |
+| Found by | <test case ID> |
 | Date | <YYYY-MM-DD> |
 | Severity | <Critical, High, Medium or Low> |
 
