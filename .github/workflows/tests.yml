@@ -41,7 +41,40 @@ jobs:
       - name: Create random passwords for this run
         run: npm run env:create
 
+      # The images come from the cache of GitHub, so a run needs Docker Hub only after a version changed.
+      # A problem with the cache never fails the run: the images are pulled then.
+      - name: List images
+        id: images
+        run: |
+          images=$(docker compose --profile mail config --images)
+          images=$(sort -u <<< "$images" | xargs)
+          echo "names=$images" >> "$GITHUB_OUTPUT"
+          echo "key=docker-images-$RUNNER_OS-$RUNNER_ARCH-$(sha256sum <<< "$images" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore images from the cache
+        id: cache
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/docker-images.tar
+          key: ${{ steps.images.outputs.key }}
+
+      - name: Load images from the cache
+        id: load
+        if: steps.cache.outputs.cache-hit == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        # If this fails in every run, the saved file is broken. A cache is never overwritten, so delete
+        # it with "gh cache delete" and the key above. The next run saves a new one.
+        run: |
+          docker load --quiet --input "$RUNNER_TEMP/docker-images.tar"
+          docker image inspect --format '{{.Id}}' $IMAGES
+        env:
+          IMAGES: ${{ steps.images.outputs.names }}
+
       - name: Pull images
+        if: steps.load.outcome != 'success'
         # Docker Hub sometimes refuses a request for a moment. Only this step is tried again:
         # a failure of the installation or of a test must stay visible.
         run: |
@@ -51,6 +84,24 @@ jobs:
             if [ "$try" -lt 4 ]; then sleep $((try * 10)); fi
           done
           exit 1
+
+      - name: Write images to a file
+        id: file
+        if: steps.cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: docker save --output "$RUNNER_TEMP/docker-images.tar" $IMAGES
+        env:
+          IMAGES: ${{ steps.images.outputs.names }}
+
+      - name: Save images to the cache
+        if: steps.file.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/docker-images.tar
+          key: ${{ steps.images.outputs.key }}
 
       - name: Install EspoCRM
         run: npm run app:reset
