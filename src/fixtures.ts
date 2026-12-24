@@ -3,6 +3,8 @@ import {
   test as base,
   type APIRequestContext,
   type APIResponse,
+  type BrowserContext,
+  type Page,
 } from '@playwright/test';
 import {
   apiKeyAuth,
@@ -18,7 +20,7 @@ import { createTestUser, requiredFields, type TestUser } from './builders';
 import { randomSuffix } from './names';
 import type { PortalAccess, RoleDefinition } from './roles';
 import { changedSettings, readSettings, restoreSettings } from './settings';
-import { loadSharedState, type SharedState, type SharedUserKey } from './shared-state';
+import { loadSharedState, sessionFile, type SharedState, type SharedUserKey } from './shared-state';
 
 interface TestFixtures {
   /** API client of the API User, which may read and change every sales record. */
@@ -30,6 +32,8 @@ interface TestFixtures {
   admin: APIRequestContext;
   /** Opens an API client that acts as a shared or a new User, with that User's permissions. */
   apiAs: (user: SharedUserKey | TestUser) => Promise<APIRequestContext>;
+  /** Opens a new page in the saved browser session of a shared User. Each page has its own session. */
+  pageAs: (user: SharedUserKey) => Promise<Page>;
   /** A name no other test uses. It also keeps EspoCRM's duplicate check quiet. */
   uniqueName: (prefix: string) => string;
   /**
@@ -82,6 +86,16 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       return api;
     });
     await Promise.all(opened.map((api) => api.dispose()));
+  },
+
+  pageAs: async ({ browser }, use) => {
+    const opened: BrowserContext[] = [];
+    await use(async (user) => {
+      const context = await browser.newContext({ storageState: sessionFile(user) });
+      opened.push(context);
+      return context.newPage();
+    });
+    await Promise.all(opened.map((context) => context.close()));
   },
 
   // eslint-disable-next-line no-empty-pattern -- Playwright requires a destructured argument
