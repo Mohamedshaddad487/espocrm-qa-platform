@@ -7,7 +7,7 @@ import { LoginPage } from '../../src/pages/login-page';
 import { UserPage } from '../../src/pages/user-page';
 import { salespersonRole } from '../../src/roles';
 
-// Every session here belongs to a new User: these tests end sessions.
+// These tests end sessions, so they use only new Users.
 const test = base.extend<{ salesperson: TestUser }>({
   /** A new User with the role Salesperson and no team. */
   salesperson: async ({ createRole, createUser }, use) => {
@@ -34,7 +34,7 @@ test('AUTH-06.3: logging out returns to the login page and ends that session onl
   await second.reload();
   await expect(new LoginPage(second).userMenu).toBeVisible();
 
-  const [ended, active] = await Promise.all(
+  const [firstLoggedIn, secondLoggedIn] = await Promise.all(
     savedStates.map(async (storageState) => {
       const page = await (await browser.newContext({ storageState })).newPage();
       const loginPage = new LoginPage(page);
@@ -45,7 +45,7 @@ test('AUTH-06.3: logging out returns to the login page and ends that session onl
       return loggedIn;
     }),
   );
-  expect({ ended, active }).toEqual({ ended: false, active: true });
+  expect({ firstLoggedIn, secondLoggedIn }).toEqual({ firstLoggedIn: false, secondLoggedIn: true });
 });
 
 test('AUTH-09.1: after the login, the page opens that was requested before', async ({
