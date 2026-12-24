@@ -45,6 +45,7 @@ async function setParameter(name: string, value: string, type: 'int' | 'string' 
   const saved = await docker(...command, 'config:get', name);
   if (saved !== value) throw new Error(`The config parameter ${name} is "${saved}" and not "${value}".`);
   // The web server caches the old configuration for up to two seconds, and a settings change in that
-  // time would write the old value back. This clears the cache, as in scripts/app-reset.mjs.
+  // time would write the old value back. This clears the cache, as in scripts/app-reset.mjs. A page that
+  // is already open can keep its connection to the old cache, so check the effect in a new page.
   await docker(...inApp, 'apache2ctl', 'graceful');
 }

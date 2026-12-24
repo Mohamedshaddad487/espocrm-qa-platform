@@ -25,19 +25,17 @@ test('AUTH-27.7: the login as another User can be turned off', async ({ createUs
   await disableLoginAsAnotherUser(true);
   expect(await statusAsUser()).toBe(401);
   expect(await accessStatus(password), 'the own login').toBe(200);
-  const page = await pageAs(administrator);
-  const userPage = new UserPage(page);
+  // A new page each time: see `setParameter` in src/config.ts.
   const openMenu = async () => {
+    const userPage = new UserPage(await pageAs(administrator));
     await userPage.goto(user.id);
     await userPage.openRecordActions();
     await expect(userPage.menuItem('Remove')).toBeVisible();
+    return userPage;
   };
-  await openMenu();
-  await expect(userPage.menuItem('Log in')).toBeHidden();
+  await expect((await openMenu()).menuItem('Log in')).toBeHidden();
 
   await disableLoginAsAnotherUser(false);
   expect(await statusAsUser()).toBe(200);
-  await page.reload();
-  await openMenu();
-  await expect(userPage.menuItem('Log in')).toBeVisible();
+  await expect((await openMenu()).menuItem('Log in')).toBeVisible();
 });
