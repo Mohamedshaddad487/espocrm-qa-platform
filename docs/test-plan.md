@@ -85,11 +85,11 @@ EspoCRM refuses mail servers in a private network unless their host and port are
 2. **After the approval**, the defect gets a public report in the [bug report format](bug-report-format.md). Its test asserts the correct behaviour, not the defect, and is marked `test.fail` with a link to the report:
 
    ```ts
-   test.fail('LEAD-05.1: ...', { annotation: { type: 'known defect', description: '<link to the report>' } }, async () => {
+   test.fail('<case ID>: ...', { annotation: { type: 'known defect', description: '<link to the report>' } }, async () => {
    ```
 
 3. The row in the [coverage matrix](coverage-matrix.md) says that a known defect exists and links to the report.
-4. A marked test counts as passed while it fails, for whatever reason. So it checks only what the defect breaks, and other tests check the rest. When the defect is fixed, the test fails the run. Remove the mark and the note in the matrix then.
+4. A marked test counts as passed while it fails, whichever check or step fails. So it checks only what the defect breaks, and other tests check the rest. A timeout of the whole test does not count: it fails the run. So let the test fail in an `expect`, not in an action that waits until the test runs out of time. When the defect is fixed, the test fails the run. Remove the mark and the note in the matrix then.
 5. **A security issue is never published this way.** It stays with the owner: no public report, no marked test and no note in the matrix.
 
 ## Environment
