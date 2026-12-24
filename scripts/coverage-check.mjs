@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 const repository = 'Mohamedshaddad487/espocrm-qa-platform';
 const matrixFile = 'docs/coverage-matrix.md';
 const casesFolder = 'docs/test-cases';
-const state = /^(Planned|Automated|Manual, not executed|Manual, executed|Excluded: \S.*)$/;
+const state = /^(Planned|Automated|Excluded: \S.*)$/;
 
 /** The cells of each row of the matrix. */
 function matrixRows(markdown) {
@@ -108,19 +108,17 @@ function rowProblems([id, , , cases, checkedBy, rowState], defined) {
 
   if (!state.test(rowState)) {
     problems.push(`"${rowState}" is not a state. For an excluded row, write "Excluded: " and the reason`);
-  } else if (/^(Automated|Manual)/.test(rowState) && listed.size === 0) {
-    problems.push(`the state is "${rowState}", but there are no test cases`);
+  } else if (rowState === 'Automated' && listed.size === 0) {
+    problems.push('the state is "Automated", but there are no test cases');
   }
 
   const files = [...checkedBy.matchAll(/\]\(\.\.\/(tests\/[^)]+)\)/g)].map((match) => match[1]);
   for (const file of files) if (!existsSync(file)) problems.push(`${file} does not exist`);
-  // A manual row can have automated cases too. "Checked by" then links their tests and names the others.
-  if (rowState === 'Automated' || (rowState.startsWith('Manual') && checkedBy !== 'Manual')) {
+  if (rowState === 'Automated') {
     const code = files.filter((file) => existsSync(file)).map(testCode).join('\n');
-    const manual = rowState === 'Automated' ? new Set() : caseIds(checkedBy);
     for (const name of listed) {
       const hasTest = ["'", '"', '`'].some((quote) => code.includes(`${quote}${name}: `));
-      if (!hasTest && !manual.has(name)) problems.push(`no test in the files under "Checked by" has a title that starts with "${name}: "`);
+      if (!hasTest) problems.push(`no test in the files under "Checked by" has a title that starts with "${name}: "`);
     }
   }
   return problems;
@@ -188,7 +186,7 @@ if (issues) {
     process.exitCode = 1;
   } else {
     const count = (name) => matrix.filter((cells) => cells[5].startsWith(name)).length;
-    const states = ['Automated', 'Manual', 'Excluded', 'Planned'].map((name) => `${count(name)} ${name.toLowerCase()}`);
+    const states = ['Automated', 'Excluded', 'Planned'].map((name) => `${count(name)} ${name.toLowerCase()}`);
     console.log(`${matrixFile} matches the tickets: ${matrix.length} rows, ${states.join(', ')}.`);
   }
 }
