@@ -138,7 +138,9 @@ test('CON-03.5: choose the primary entry and the flags in the form, then remove 
     await contactPage.rowButton(rows.nth(1), 'Primary').click();
     await contactPage.rowButton(rows.nth(0), 'Opted Out').click();
   }
-  await contactPage.rowButton(contactPage.emailRows.nth(1), 'Invalid').click();
+  for (const rows of [contactPage.emailRows, contactPage.phoneRows]) {
+    await contactPage.rowButton(rows.nth(1), 'Invalid').click();
+  }
   await contactPage.saveButton.click();
   await expect(page).toHaveURL(savedContactUrl);
   const path = `Contact/${savedId(page)}`;
@@ -150,13 +152,15 @@ test('CON-03.5: choose the primary entry and the flags in the form, then remove 
     flags({ emailAddress: first, primary: false, optOut: true, invalid: false }),
   ]);
   expect((await read(api, path)).phoneNumberData).toEqual([
-    flags({ phoneNumber: secondNumber, primary: true, optOut: false }),
-    flags({ phoneNumber: firstNumber, primary: false, optOut: true }),
+    flags({ phoneNumber: secondNumber, primary: true, optOut: false, invalid: true }),
+    flags({ phoneNumber: firstNumber, primary: false, optOut: true, invalid: false }),
   ]);
   const emailField = contactPage.field('emailAddress');
   await expect(emailField.getByTitle('Invalid')).toBeVisible();
   await expect(emailField.locator('.text-strikethrough')).toHaveText(first);
-  await expect(contactPage.field('phoneNumber').locator('.text-strikethrough')).toHaveCount(1);
+  const phoneField = contactPage.field('phoneNumber');
+  await expect(phoneField.getByTitle('Invalid')).toBeVisible();
+  await expect(phoneField.locator('.text-strikethrough')).toHaveCount(1);
 
   // Remove the primary entries: the others take over.
   await contactPage.editButton.click();

@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect } from '../../src/fixtures';
 import { randomSuffix, uniquePhoneNumber } from '../../src/names';
-import { emails, expectInvalid, idsStarting, ok, phones, read, test, where, type Page } from './rest-support';
+import { emails, expectBadAddressRefused, expectInvalid, idsStarting, ok, phones, read, test, where, type Page } from './rest-support';
 
 /** How many contacts have exactly this value. */
 async function count(api: APIRequestContext, attribute: string, value: string): Promise<number> {
@@ -181,8 +181,12 @@ test('CON-03.1: each email address and phone number keeps its flags, and can be 
   const { id } = await ok(await user.post('Contact', { data }));
   const path = `Contact/${id}`;
   let saved = await entries(user, path);
-  expect(saved.emails).toEqual(emailAddressData.map((entry) => expect.objectContaining(entry)));
-  expect(saved.phones).toEqual(expect.arrayContaining(phoneNumberData));
+  // EspoCRM puts the primary entry first and keeps no order for the others.
+  for (const [list, sent] of [[saved.emails, emailAddressData], [saved.phones, phoneNumberData]] as const) {
+    expect(list).toHaveLength(sent.length);
+    expect(list[0]).toMatchObject(sent[0]!);
+    expect(list).toEqual(expect.arrayContaining(sent.map((entry) => expect.objectContaining(entry))));
+  }
   expect(saved.record).toMatchObject({ emailAddress: addresses[0], phoneNumber: numbers[0] });
 
   // Make the second the primary one and remove the third.
@@ -202,14 +206,17 @@ test('CON-03.1: each email address and phone number keeps its flags, and can be 
     [numbers[0], false, false],
   ]);
 
-  // Remove the primary one: the one that is left takes over.
+  // Remove the primary one, and do not mark the one that is left: it takes over.
   await ok(await user.put(path, {
-    data: { emailAddressData: [emailAddressData[0]!], phoneNumberData: [phoneNumberData[0]!] },
+    data: {
+      emailAddressData: [{ ...emailAddressData[0]!, primary: false }],
+      phoneNumberData: [{ ...phoneNumberData[0]!, primary: false }],
+    },
   }));
-  expect((await entries(user, path)).record).toMatchObject({
-    emailAddress: addresses[0],
-    phoneNumber: numbers[0],
-  });
+  saved = await entries(user, path);
+  expect(saved.record).toMatchObject({ emailAddress: addresses[0], phoneNumber: numbers[0] });
+  expect(saved.emails).toEqual([expect.objectContaining(emailAddressData[0]!)]);
+  expect(saved.phones).toEqual([expect.objectContaining(phoneNumberData[0]!)]);
 
   await ok(await user.put(path, { data: { emailAddressData: [], phoneNumberData: [] } }));
   saved = await entries(user, path);
@@ -235,10 +242,10 @@ test('CON-03.2: with no primary entry the first one is primary, with two the las
     return [record.emailAddress, record.phoneNumber];
   };
 
-  // `other` is the entry that is not primary after the create.
-  for (const [primary, expected, other] of [
-    [false, [first, firstNumber], 1],
-    [true, [second, secondNumber], 0],
+  // `other` is the entry that is not primary after the create, and `otherPair` its values.
+  for (const [primary, expected, other, otherPair] of [
+    [false, [first, firstNumber], 1, [second, secondNumber]],
+    [true, [second, secondNumber], 0, [first, firstNumber]],
   ] as const) {
     const { id } = await ok(await user.post('Contact', {
       headers: { 'X-Skip-Duplicate-Check': 'true' },
@@ -257,7 +264,7 @@ test('CON-03.2: with no primary entry the first one is primary, with two the las
       })),
     };
     await ok(await user.put(path, { data: swapped }));
-    expect(await primaryOf(path)).not.toEqual(expected);
+    expect(await primaryOf(path)).toEqual(otherPair);
     await ok(await user.put(path, { data: marked(primary) }));
     // With none marked, the first of the list takes over again.
     expect(await primaryOf(path)).toEqual(expected);
@@ -311,16 +318,17 @@ test('CON-03.4: a flag set on one contact shows on another with the same address
       data: { lastName: uniqueName('CON-03'), ...lists({}) },
     }))).id}`;
   const [one, other] = [await create(), await create()];
-  expect(await read(user, other)).toMatchObject({ emailAddressIsOptedOut: false, phoneNumberIsInvalid: false });
+  const flagged = (value: boolean) => ({
+    emailAddressIsOptedOut: value,
+    emailAddressIsInvalid: value,
+    phoneNumberIsOptedOut: value,
+    phoneNumberIsInvalid: value,
+  });
+  expect(await read(user, other)).toMatchObject(flagged(false));
 
   await ok(await user.put(one, { data: lists({ optOut: true, invalid: true }) }));
 
-  expect(await read(user, other)).toMatchObject({
-    emailAddressIsOptedOut: true,
-    emailAddressIsInvalid: true,
-    phoneNumberIsOptedOut: true,
-    phoneNumberIsInvalid: true,
-  });
+  expect(await read(user, other)).toMatchObject(flagged(true));
 });
 
 const address = {
@@ -382,6 +390,20 @@ test('CON-04.2: each part of the address has a length limit', async ({ actAs, ap
     await expectInvalid(await user.put(path, { data: tooLong }), field, 'maxLength');
   }
   expect(await idsNamed(api, lastName)).toEqual([id]);
+  expect(await read(api, path)).toEqual(before);
+});
+
+test('CON-04.6: a city, state, country or postal code with < > or = is refused', async ({
+  actAs,
+  api,
+  uniqueName,
+}) => {
+  const { api: user } = await actAs('contactEditor');
+  const lastName = uniqueName('CON-04');
+
+  const { path, before } = await expectBadAddressRefused(user, api, ['Contact', 'lastName', 'address'], lastName);
+
+  expect(await idsNamed(api, lastName)).toEqual([before.id]);
   expect(await read(api, path)).toEqual(before);
 });
 
@@ -448,7 +470,8 @@ test('CON-05.3: a contact with the email address of another is refused, one with
   const { api: user } = await actAs('contactEditor');
   const emailAddress = newEmail();
   const phoneNumber = uniquePhoneNumber();
-  const data = { lastName: uniqueName('CON-05'), emailAddress, phoneNumber };
+  const second = `second.${emailAddress}`;
+  const data = { lastName: uniqueName('CON-05'), ...emails(emailAddress, second), phoneNumber };
   const { id } = await ok(await user.post('Contact', { data }));
   const lastName = uniqueName('CON-05 other');
 
@@ -456,6 +479,7 @@ test('CON-05.3: a contact with the email address of another is refused, one with
     { emailAddress },
     { emailAddress: emailAddress.toUpperCase() },
     emails(`first.${emailAddress}`, emailAddress),
+    { emailAddress: second },
   ]) {
     await expectDuplicate(user, { lastName, ...same }, id);
   }

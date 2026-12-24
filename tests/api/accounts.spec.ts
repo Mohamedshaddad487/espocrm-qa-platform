@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect } from '../../src/fixtures';
 import { randomSuffix, uniquePhoneNumber } from '../../src/names';
-import { emails, expectInvalid, idsStarting, ok, phones, read, test, where, type Page } from './rest-support';
+import { emails, expectBadAddressRefused, expectInvalid, idsStarting, ok, phones, read, test, where, type Page } from './rest-support';
 
 /** How many accounts have exactly this value. */
 async function count(api: APIRequestContext, attribute: string, value: string): Promise<number> {
@@ -305,6 +305,22 @@ for (const kind of ['billing', 'shipping']) {
       await expectInvalid(await user.put(path, { data: tooLong }), field, 'maxLength');
     }
     expect(await idsNamed(api, name)).toEqual([id]);
+    expect(await read(api, path)).toEqual(before);
+  });
+}
+
+for (const kind of ['billing', 'shipping']) {
+  test(`ACC-05.7: a city, state, country or postal code of the ${kind} address with < > or = is refused`, async ({
+    actAs,
+    api,
+    uniqueName,
+  }) => {
+    const { api: user } = await actAs('accountEditor');
+    const name = uniqueName('ACC-05');
+
+    const { path, before } = await expectBadAddressRefused(user, api, ['Account', 'name', `${kind}Address`], name);
+
+    expect(await idsNamed(api, name)).toEqual([before.id]);
     expect(await read(api, path)).toEqual(before);
   });
 }

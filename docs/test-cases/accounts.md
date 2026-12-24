@@ -24,7 +24,7 @@ The fields of an account, what EspoCRM accepts in them, and how it finds duplica
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | ACC-01.1 | Happy path | Create an account with only a name, rename it and delete it through the API | 200 each time, then 404 | [CRUD operations][CRUD]; 404 observed |
-| ACC-01.2 | Negative, boundary | Create without a name, with an empty one, only spaces, `null`, `<b>` or `=`. Then create with a name between spaces, and rename to each refused value. | 400 with the field `name` and the rule `required` or `pattern`. Nothing is saved or changed. The spaces around a name are cut off. | [Account fields][Entity]; [pattern](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/app/regExpPatterns.json) |
+| ACC-01.2 | Negative, boundary | Create without a name, with an empty one, only spaces, `null`, `<b>` or `=`. Then create with a name between spaces, and rename to each refused value. | 400 with the field `name` and the rule `required` or `pattern`. Nothing is saved or changed. The spaces around a name are cut off. | [Account fields][Entity]; [pattern](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/app/regExpPatterns.json); [spaces cut](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/fields/varchar.json) |
 | ACC-01.3 | Roles | A User who reads all accounts, and edits and deletes only their own, updates and deletes one of nobody, then one of their own | 403 twice and nothing changes, then 200 twice | [Roles][] |
 | ACC-01.4 | Happy path, negative | In the UI, save an empty form, then enter only a name. Change the name and remove the account. | "Name is required" and nothing is sent. Then the account is saved, shows the new name and is gone after **Remove**. | [Account fields][Entity]; messages observed |
 | ACC-01.5 | Roles | The User of ACC-01.3 opens the page of an account of nobody, then of their own | No **Edit** or **Remove** for the first, both for the second | [Roles][] |
@@ -98,7 +98,7 @@ The default layouts of 10.1.8 [do not show the SIC code](https://github.com/espo
 | | |
 |---|---|
 | Requirement | The form copies the billing address to the shipping address. It suggests cities, states and countries that an administrator configured. |
-| Design technique | State transition of the copy button; equivalence classes: configured value, other value, nothing configured; boundary values of length |
+| Design technique | State transition of the copy button; equivalence classes: configured value, other value, nothing configured, refused characters; boundary values of length |
 | Type | Automated, UI; API for roles and lengths |
 | Status | Runs in CI |
 
@@ -110,6 +110,7 @@ The default layouts of 10.1.8 [do not show the SIC code](https://github.com/espo
 | ACC-05.4 | Roles | A regular User adds an address country | 403 and nothing saved. The administrator can. | [Countries](https://docs.espocrm.com/administration/addresses/#countries); status observed |
 | ACC-05.5 | Negative | With no city list, state list or address country, type into the three inputs. Then configure one value for each and type the same again. | No suggestion at first, then the value | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/client/src/views/fields/address.ts); [countries](https://docs.espocrm.com/administration/addresses/#countries) |
 | ACC-05.6 | Boundary | For billing and shipping: create with a street of 255 characters, a city, state and country of 100 and a postal code of 40. Then create and update with each part one longer. | The longest values are saved as sent. One more answers 400 with the field and `maxLength`, and nothing is saved or changed. | [Address parts](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/fields/address.json) |
+| ACC-05.7 | Negative | For billing and shipping: create and update with `<`, `>` or `=` in the city, state, country or postal code | 400 with the field and `pattern`, and nothing is saved or changed. The same values without the character are saved. | [Address parts](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/fields/address.json); [pattern](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/app/regExpPatterns.json) |
 
 ACC-05.2 to ACC-05.5 are in `tests/settings`, because settings and address countries apply to every User. The city and state lists are restored by the settings check. Address countries are records, so the tests remove their own, also those of a run that was killed, and check that.
 

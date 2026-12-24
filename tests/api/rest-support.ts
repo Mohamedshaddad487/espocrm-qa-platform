@@ -88,3 +88,32 @@ export const emails = (...list: string[]) => ({
 export const phones = (...list: [string, string][]) => ({
   phoneNumberData: list.map(([phoneNumber, type], i) => ({ phoneNumber, type, primary: i === 0 })),
 });
+
+/**
+ * Checks that `<`, `>` and `=` are refused in each part of an address that has a pattern, on create
+ * and on update. `nameField` is the field that holds `name`, and `address` the address field.
+ * Returns the record of the control, as it was before the updates, so the test can compare.
+ */
+export async function expectBadAddressRefused(
+  user: APIRequestContext,
+  api: APIRequestContext,
+  [entityType, nameField, address]: readonly [string, string, string],
+  name: string,
+): Promise<{ path: string; before: EspoRecord }> {
+  const fields = ['City', 'State', 'Country', 'PostalCode'].map((part) => `${address}${part}`);
+  // The control: the same values without the character.
+  const valid = Object.fromEntries(fields.map((field) => [field, 'ab']));
+  const { id } = await ok(await user.post(entityType, { data: { [nameField]: name, ...valid } }));
+  const path = `${entityType}/${id}`;
+  const before = await read(api, path);
+  expect(before).toMatchObject(valid);
+
+  for (const field of fields) {
+    for (const value of ['a<b', 'a>b', 'a=b']) {
+      const data = { [nameField]: `${name} refused`, ...valid, [field]: value };
+      await expectInvalid(await user.post(entityType, { data }), field, 'pattern');
+      await expectInvalid(await user.put(path, { data: { [field]: value } }), field, 'pattern');
+    }
+  }
+  return { path, before };
+}
