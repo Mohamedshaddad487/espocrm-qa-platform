@@ -1,8 +1,7 @@
-import type { APIRequestContext, APIResponse } from '@playwright/test';
-import { validationFailure } from '../../src/api';
+import type { APIRequestContext } from '@playwright/test';
 import { expect } from '../../src/fixtures';
 import { randomSuffix, uniquePhoneNumber } from '../../src/names';
-import { ok, read, test, where, type Page } from './rest-support';
+import { emails, expectBadAddressRefused, expectInvalid, idsStarting, ok, phones, read, test, where, type Page } from './rest-support';
 
 /** How many accounts have exactly this value. */
 async function count(api: APIRequestContext, attribute: string, value: string): Promise<number> {
@@ -11,23 +10,7 @@ async function count(api: APIRequestContext, attribute: string, value: string): 
 }
 
 /** The accounts whose name starts with `prefix`, to compare with those that must have been saved. */
-async function idsNamed(api: APIRequestContext, prefix: string): Promise<string[]> {
-  const query = where('startsWith', 'name', prefix).toString();
-  return (await read<Page>(api, `Account?${query}&maxSize=50`)).list.map(({ id }) => id).sort();
-}
-
-/** A 400 that names the field and the broken rule. */
-async function expectInvalid(response: APIResponse, field: string, rule: string): Promise<void> {
-  await expect(response).toHaveStatus(400);
-  expect(await response.json()).toMatchObject(validationFailure(field, rule));
-}
-
-const emails = (...list: string[]) => ({
-  emailAddressData: list.map((emailAddress, i) => ({ emailAddress, primary: i === 0 })),
-});
-const phones = (...list: [string, string][]) => ({
-  phoneNumberData: list.map(([phoneNumber, type], i) => ({ phoneNumber, type, primary: i === 0 })),
-});
+const idsNamed = (api: APIRequestContext, prefix: string) => idsStarting(api, 'Account', 'name', prefix);
 
 /** An address of exactly `length` characters, built from labels that are not too long by themselves. */
 function emailOfLength(length: number): string {
@@ -322,6 +305,22 @@ for (const kind of ['billing', 'shipping']) {
       await expectInvalid(await user.put(path, { data: tooLong }), field, 'maxLength');
     }
     expect(await idsNamed(api, name)).toEqual([id]);
+    expect(await read(api, path)).toEqual(before);
+  });
+}
+
+for (const kind of ['billing', 'shipping']) {
+  test(`ACC-05.7: a city, state, country or postal code of the ${kind} address with < > or = is refused`, async ({
+    actAs,
+    api,
+    uniqueName,
+  }) => {
+    const { api: user } = await actAs('accountEditor');
+    const name = uniqueName('ACC-05');
+
+    const { path, before } = await expectBadAddressRefused(user, api, ['Account', 'name', `${kind}Address`], name);
+
+    expect(await idsNamed(api, name)).toEqual([before.id]);
     expect(await read(api, path)).toEqual(before);
   });
 }
