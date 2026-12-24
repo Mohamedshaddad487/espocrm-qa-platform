@@ -27,6 +27,7 @@ const definitions = {
   accountEditor: role({ Account: editor }),
   accountReadOnly: role({ Account: readOnly }),
   accountEditsOwn: role({ Account: { read: 'all', edit: 'own' } }),
+  accountChangesOwn: role({ Account: { create: 'yes', read: 'all', edit: 'own', delete: 'own' } }),
   accountCreatorOwn: role({ Account: { create: 'yes', read: 'own' } }),
   accountReader: role({ Account: all }),
   caseFull: role({ Case: full }),
