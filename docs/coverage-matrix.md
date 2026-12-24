@@ -239,11 +239,11 @@ The cases of the first version, such as P1 and L1, have no row number in their t
 | ACC-09 | Activities and History roll up | [#68](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/68) | - | - | Planned |
 | ACC-10 | Target lists on an account | [#68](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/68) | - | - | Planned |
 | ACC-11 | Filters | [#68](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/68) | - | - | Planned |
-| CON-01 | Create, edit and delete a contact | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | - | - | Planned |
-| CON-02 | Name parts and salutation | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | - | - | Planned |
-| CON-03 | Several emails and phones | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | - | - | Planned |
-| CON-04 | Address, Do Not Call and description | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | - | - | Planned |
-| CON-05 | Duplicate detection | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | - | - | Planned |
+| CON-01 | Create, edit and delete a contact | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | [CON-01.1 to CON-01.5](test-cases/contacts.md#con-01-create-edit-and-delete-a-contact) | [`tests/api/contacts.spec.ts`](../tests/api/contacts.spec.ts), [`tests/ui/contacts.spec.ts`](../tests/ui/contacts.spec.ts) | Automated |
+| CON-02 | Name parts and salutation | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | [CON-02.1 to CON-02.5](test-cases/contacts.md#con-02-name-parts-and-salutation) | [`tests/api/contacts.spec.ts`](../tests/api/contacts.spec.ts), [`tests/ui/contacts.spec.ts`](../tests/ui/contacts.spec.ts), [`tests/settings/contacts.spec.ts`](../tests/settings/contacts.spec.ts) | Automated |
+| CON-03 | Several emails and phones | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | [CON-03.1 to CON-03.5](test-cases/contacts.md#con-03-several-emails-and-phones) | [`tests/api/contacts.spec.ts`](../tests/api/contacts.spec.ts), [`tests/ui/contacts.spec.ts`](../tests/ui/contacts.spec.ts) | Automated |
+| CON-04 | Address, Do Not Call and description | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | [CON-04.1 to CON-04.5](test-cases/contacts.md#con-04-address-do-not-call-and-description) | [`tests/api/contacts.spec.ts`](../tests/api/contacts.spec.ts), [`tests/ui/contacts.spec.ts`](../tests/ui/contacts.spec.ts) | Automated |
+| CON-05 | Duplicate detection | [#51](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/51) | [CON-05.1 to CON-05.6](test-cases/contacts.md#con-05-duplicate-detection) | [`tests/api/contacts.spec.ts`](../tests/api/contacts.spec.ts), [`tests/ui/contacts.spec.ts`](../tests/ui/contacts.spec.ts) | Automated |
 | CON-06 | Several accounts | [#69](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/69) | - | - | Planned |
 | CON-07 | Inactive in an account | [#69](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/69) | - | - | Planned |
 | CON-08 | Opportunities and Cases panels | [#69](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/69) | - | - | Planned |
