@@ -248,6 +248,9 @@ test.describe('ADM-03: access info email', { tag: '@mail' }, () => {
     const passwordPage = new NewPasswordPage(userTab);
     const password = newPassword();
     await passwordPage.open(link);
+    // The page draws its form again after the first password, which drops a confirmation entered at once.
+    await passwordPage.setPassword(password, `${password}x`);
+    await expect(userTab.getByText('Password not confirmed properly')).toBeVisible();
     await passwordPage.setPassword(password);
     await expect(passwordPage.changedMessage).toBeVisible();
     await passwordPage.loginLink.click();
