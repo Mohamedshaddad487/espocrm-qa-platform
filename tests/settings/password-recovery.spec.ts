@@ -10,6 +10,7 @@ import { newPassword } from '../../src/names';
 import { LoginPage } from '../../src/pages/login-page';
 import { NewPasswordPage, RecoveryDialog } from '../../src/pages/password-recovery';
 import { UserPage } from '../../src/pages/user-page';
+import { expectOldPassword } from '../../src/passwords';
 
 // The report and the log of CI are public. So no link, request ID or generated password may be the
 // subject of an `expect` or part of a title: compare a status, a number or an origin instead.
@@ -88,11 +89,6 @@ async function mailCount(address: string): Promise<number> {
   return (await readMessages(address)).length;
 }
 
-async function expectOldPassword({ userName, portalId }: TestUser, refused?: string): Promise<void> {
-  if (refused) expect(await logInStatus(userName, refused, portalId), 'login with the refused password').toBe(401);
-  expect(await logInStatus(userName, env.userPassword, portalId), 'login with the old password').toBe(200);
-}
-
 async function expectNewPassword({ userName, portalId }: TestUser, password: string): Promise<void> {
   expect(await logInStatus(userName, password, portalId), 'login with the new password').toBe(200);
   expect(await logInStatus(userName, env.userPassword, portalId), 'login with the old password').toBe(401);
@@ -112,7 +108,9 @@ async function hoursUntilRemoval(admin: APIRequestContext): Promise<number> {
   });
   const [job] = (await readJson<{ list: { createdAt: string; executeTime: string }[] }>(answer)).list;
   if (!job) throw new Error('EspoCRM has no job that removes a link.');
-  return (Date.parse(job.executeTime) - Date.parse(job.createdAt)) / 3_600_000;
+  // EspoCRM gives these times in UTC, without saying so. As local times, they could have a clock change between them.
+  const utc = (time: string) => Date.parse(`${time.replace(' ', 'T')}Z`);
+  return (utc(job.executeTime) - utc(job.createdAt)) / 3_600_000;
 }
 
 test.describe('Password mails', { tag: '@mail' }, () => {

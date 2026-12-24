@@ -1,10 +1,10 @@
 import type { APIResponse } from '@playwright/test';
 import { logInStatus } from '../../src/api';
-import type { TestUser } from '../../src/builders';
 import { env } from '../../src/env';
 import { expect, test } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
 import { UserPage } from '../../src/pages/user-page';
+import { expectOldPassword } from '../../src/passwords';
 import { readSettings } from '../../src/settings';
 
 // Create the Users before a rule is on: it would count for `env.userPassword` too.
@@ -13,11 +13,6 @@ async function expectWeak(response: APIResponse): Promise<void> {
   await expect(response).toHaveStatus(403);
   // The status alone could also be about a wrong current password.
   expect(response.headers()['x-status-reason']).toBe('Password is weak.');
-}
-
-async function expectOldPassword({ userName, portalId }: TestUser, refused: string): Promise<void> {
-  expect(await logInStatus(userName, refused, portalId), 'login with the refused password').toBe(401);
-  expect(await logInStatus(userName, env.userPassword, portalId), 'login with the old password').toBe(200);
 }
 
 // Each refused password differs from the accepted one in the rule only.

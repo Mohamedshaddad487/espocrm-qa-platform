@@ -1,17 +1,11 @@
 import { logInStatus, requestToken } from '../../src/api';
-import type { TestUser } from '../../src/builders';
 import { env } from '../../src/env';
 import { expect, test } from '../../src/fixtures';
 import { newPassword } from '../../src/names';
+import { expectOldPassword } from '../../src/passwords';
 
 // These tests change passwords, so they use only new Users and never the administrator.
 const path = 'UserSecurity/password';
-
-/** Proves that a refused change changed nothing. */
-async function expectOldPassword({ userName, portalId }: TestUser, refused: string): Promise<void> {
-  expect(await logInStatus(userName, refused, portalId), 'login with the refused password').toBe(401);
-  expect(await logInStatus(userName, env.userPassword, portalId), 'login with the old password').toBe(200);
-}
 
 for (const type of ['regular', 'portal', 'admin'] as const) {
   test(`AUTH-12.1: a User of type ${type} changes their own password`, async ({ apiAs, createUserOfType }) => {

@@ -23,6 +23,9 @@ test('AUTH-12.6: a User changes their own password and has to log in again', asy
 
   await userPage.changePassword({ current: env.userPassword, password });
   await expect(userPage.passwordChangedMessage).toBeVisible();
+  // The open page logs out by itself after two seconds, which would clear a login form that is already
+  // filled in. A newly loaded page does not, and shows the login form only because the session has ended.
+  await page.reload();
   await expect(loginPage.loginButton).toBeVisible();
   await loginPage.logIn(user.userName, env.userPassword);
   await expect(loginPage.wrongCredentialsMessage).toBeVisible();
