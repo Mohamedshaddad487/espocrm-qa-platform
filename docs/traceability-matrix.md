@@ -8,6 +8,9 @@ Each row links a requirement to its source, its test case and the test that chec
 | R2: The API refuses requests without valid credentials | [API authentication](https://docs.espocrm.com/development/api/#authentication); status 401 observed on 10.1.8 | [P2](test-cases/login-and-permissions.md#p2-request-without-valid-credentials) | [`tests/api/authentication.spec.ts`](../tests/api/authentication.spec.ts) | Automated |
 | R3: Too many failed logins from one IP address are blocked for a time | [`authMaxFailedAttemptNumber` and `authFailedAttemptsPeriod`](https://docs.espocrm.com/administration/config-params/) | [M1](test-cases/login-and-permissions.md#m1-login-lockout) | Manual | Not executed |
 | R4: An API client can create a lead, and a new lead has the status New | Observed on 10.1.8 | [L1](test-cases/leads.md#l1-create-a-lead-through-the-api) | [`tests/api/leads.spec.ts`](../tests/api/leads.spec.ts) | Automated |
+| R5: A Salesperson can create a lead in the UI, and the saved lead shows the entered values | Observed on 10.1.8 | [L2](test-cases/leads.md#l2-create-a-lead-in-the-ui) | [`tests/ui/leads.spec.ts`](../tests/ui/leads.spec.ts) | Automated |
+| R6: An empty lead, or one with only a job title, is refused, and the form says that the name is required | Observed on 10.1.8 | [L4](test-cases/leads.md#l4-empty-lead-is-refused) | [`tests/api/leads.spec.ts`](../tests/api/leads.spec.ts), [`tests/ui/leads.spec.ts`](../tests/ui/leads.spec.ts) | Automated |
+| R7: Through the API, the first name and the last name of a lead can each have up to 100 characters. They are saved in full, and longer ones are refused. | [Lead definition in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Modules/Crm/Resources/metadata/entityDefs/Lead.json); status 400 observed | [L5](test-cases/leads.md#l5-name-length-limits) | [`tests/api/leads.spec.ts`](../tests/api/leads.spec.ts) | Automated |
 
 ## Coverage by inventory row
 

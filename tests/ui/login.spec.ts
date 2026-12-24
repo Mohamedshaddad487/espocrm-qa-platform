@@ -11,7 +11,8 @@ test.describe('P1: log in through the UI', { tag: '@smoke' }, () => {
     await loginPage.logIn(userName, env.userPassword);
 
     await loginPage.userMenu.click();
-    await expect(page.getByRole('link', { name })).toBeVisible();
+    // Only in the menu: the home page also shows the name once the User has created records.
+    await expect(loginPage.openedUserMenu.getByRole('link', { name })).toBeVisible();
     await expect(loginPage.loginButton).toBeHidden();
   });
 
