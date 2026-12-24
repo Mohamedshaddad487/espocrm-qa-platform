@@ -17,6 +17,7 @@ import {
   type EspoRecord,
 } from './api';
 import { createTestUser, requiredFields, type TestUser } from './builders';
+import { createMailbox, emailAccountFields, type Mailbox } from './mail';
 import { randomSuffix } from './names';
 import type { PortalAccess, RoleDefinition } from './roles';
 import { changedSettings, readSettings, restoreSettings } from './settings';
@@ -47,6 +48,12 @@ interface TestFixtures {
   createUser: (data?: Record<string, unknown>) => Promise<TestUser>;
   /** Creates a portal with one User, who is linked to a new contact of a new account. */
   createPortalUser: (access: PortalAccess) => Promise<TestUser & { contactId: string; accountId: string }>;
+  /**
+   * Creates a regular User with a mailbox on the test mail server and an Email Account in EspoCRM
+   * that sends from it and fetches to it. Tag the test `@mail`. To fetch, use
+   * `runJob('CheckEmailAccounts', { type: 'EmailAccount', id: emailAccountId })`.
+   */
+  createMailUser: () => Promise<{ user: TestUser; mailbox: Mailbox; emailAccountId: string }>;
   /** Runs by itself. In the `settings` project it restores the system-wide settings after each test. */
   restoredSettings: void;
 }
@@ -145,6 +152,18 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         portal.id,
       );
       return { ...user, contactId: contact.id, accountId: account.id };
+    });
+  },
+
+  createMailUser: async ({ apiAs, createRole, createUser }, use) => {
+    await use(async () => {
+      const mailbox = await createMailbox();
+      const role = await createRole({
+        data: { Email: { create: 'yes', read: 'own', edit: 'own' }, EmailAccountScope: true },
+      });
+      const user = await createUser({ rolesIds: [role.id], emailAddress: mailbox.address });
+      const account = await createRecord(await apiAs(user), 'EmailAccount', emailAccountFields(mailbox));
+      return { user, mailbox, emailAccountId: account.id };
     });
   },
 

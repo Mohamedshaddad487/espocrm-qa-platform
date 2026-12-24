@@ -1,4 +1,4 @@
-# The one environment for local runs and CI: application and database only.
+# The one environment for local runs and CI. Without a profile it is the application and the database only.
 # The Compose project is named after the folder, so each worktree gets its own containers and volumes.
 services:
   db:
@@ -17,7 +17,7 @@ services:
       retries: 60
 
   app:
-    image: espocrm:10.1.8
+    image: &app-image espocrm:10.1.8
     depends_on:
       db:
         condition: service_healthy
@@ -41,14 +41,50 @@ services:
       - data:/var/www/html/data
       - custom:/var/www/html/custom
       - client-custom:/var/www/html/client/custom
-    healthcheck:
-      # EspoCRM's own app-check passes before the web server answers, so ask over HTTP.
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/"]
+    healthcheck: &app-healthcheck
+      # Ready means that the API answers 200. EspoCRM's own app-check passes before the web server
+      # answers, and the start page of an instance that is not installed answers too, with a redirect.
+      test: ["CMD-SHELL", "curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1/api/v1/Settings | grep -qx 200"]
       # Failures while EspoCRM installs do not count.
       start_period: 240s
       interval: 2s
       timeout: 5s
       retries: 10
+
+  # Receives what EspoCRM sends over SMTP, and serves it, and mail sent by tests, over IMAP.
+  # It keeps every message in memory and has no way to pass one on. Only for tests tagged @mail.
+  mail:
+    image: greenmail/standalone:2.1.18
+    profiles: [mail]
+    ports:
+      - "127.0.0.1:${ESPOCRM_MAIL_SMTP_PORT:-3025}:3025"
+      - "127.0.0.1:${ESPOCRM_MAIL_API_PORT:-8091}:8080"
+    environment:
+      # Unlike the default of the image, this checks passwords and starts only SMTP and IMAP.
+      GREENMAIL_OPTS: -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0
+    healthcheck:
+      # The image has no HTTP client. The API answers 200 only when SMTP and IMAP run.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /api/service/readiness HTTP/1.0\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Never installed, for the test of the health check. The test starts and removes it. If the run is
+  # killed before that, the container stops by itself.
+  app-uninstalled:
+    image: *app-image
+    profiles: [app-uninstalled]
+    entrypoint: [timeout, 2m, apache2-foreground]
+    stop_signal: SIGTERM
+    network_mode: none
+    healthcheck: *app-healthcheck
 
 volumes:
   db:

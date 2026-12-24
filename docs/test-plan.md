@@ -13,7 +13,8 @@ Four areas of the free core of EspoCRM 10.1.8:
 
 ## Approach
 
-- Tests use only the REST API and the web UI. Nothing is mocked and the database is never read.
+- Tests check EspoCRM only through the REST API and the web UI. Nothing in EspoCRM is mocked and the database is never read.
+- Two things go through Docker instead: tests run background jobs with EspoCRM's own console command, and one test looks at the health check of the container.
 - API tests cover rules and limits. UI tests cover what a person sees. Hybrid tests act in one layer and check in the other.
 - Permission checks act as regular Users with the role under test. An API User with wide access only prepares data.
 - A denial is proved by the refused request **and** by the record staying unchanged.
@@ -45,13 +46,36 @@ Teams, roles and Users are not system-wide settings. The shared ones are created
 
 **If a run is killed**, nothing can restore the setting. Run `npm run app:reset` before the next run. CI always starts from a new instance.
 
+## Tests that run a background job
+
+EspoCRM leaves some work to background jobs, for example fetching mail, sending notifications and cleaning up. The containers here have no cron and no daemon, so no job runs unless a test runs it: `runJob` in `src/jobs.ts` runs one job by name and returns when it has finished. No test waits for a schedule.
+
+1. **A job without a target** works on the waiting records of every test. If two tests ran one at the same time, each could do the other's work, or do it twice. Put such a test in `tests/settings`, where one test runs at a time and no other project is running. This is why the `settings` project also has tests that change no setting.
+2. **A job with a target**, such as `CheckEmailAccounts` for one Email Account, touches only that record. It can run in any project, as long as the test created the record itself.
+3. `runJob` throws if there is no such job or if EspoCRM reports that it failed. A job that has finished can still have done nothing, so always check its result too.
+
+`bin/command app-info --jobs` in the container lists the names. `ProcessJobGroup` and the `ProcessJobQueue` jobs are part of the scheduler and not meant to be run this way.
+
+## Tests that need mail
+
+The mail server is a [GreenMail](https://greenmail-mail-test.github.io/greenmail/) container. It takes mail for any address over SMTP, keeps it in memory and offers it over IMAP. It cannot pass a message on, so no mail leaves the machine. Use only addresses at `example.com`; `uniqueAddress` in `src/mail.ts` makes one.
+
+1. Tag the test `@mail`. Without the tag, the helpers in `src/mail.ts` throw. The tag is what leaves the test out when the environment runs without the mail server.
+2. Put the test in the project that fits its layer. If it changes a system-wide setting, such as the system's own outgoing address, it goes in `tests/settings`.
+3. Use a mailbox of your own. `createMailUser` in `src/fixtures.ts` gives you a User with a mailbox and an Email Account in EspoCRM.
+4. Wait for a message with `waitForMessage`, never for a fixed time.
+
+EspoCRM refuses mail servers in a private network unless their host and port are in the config parameter [`emailServerAllowedAddressList`](https://docs.espocrm.com/administration/config-params/). `npm run app:reset` puts only the SMTP and the IMAP address of the mail server there.
+
 ## Environment
 
 | Item | Value |
 |---|---|
 | Application | `espocrm:10.1.8`, no daemon or websocket container |
 | Database | `mariadb:11.8.10` |
-| Address | `http://127.0.0.1:8090`; the port can be changed |
+| Mail server | `greenmail/standalone:2.1.18`, only for the tests tagged `@mail`. All others need the application and the database only. ENV-03.2 also starts a second application container for a few seconds. |
+| Ready | When the API answers 200, which it does only with an installed application and a running database |
+| Address | `http://127.0.0.1:8090`; the port can be changed. The mail server is on ports 3025 (SMTP) and 8091 (its API), also on `127.0.0.1` only. |
 | Settings | Language `en_US`, time zone `UTC`, date format `YYYY-MM-DD`, failed-login limit 1000 |
 | Browser | Chromium, 1440 x 900, locale `en-US`, time zone `UTC` |
 | Clean state | A fresh install for each CI run; locally with `npm run app:reset` |

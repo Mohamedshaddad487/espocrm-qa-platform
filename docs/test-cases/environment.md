@@ -2,6 +2,67 @@
 
 These cases check the groundwork that other tests rely on. Shared Users and roles are described in the [test plan](../test-plan.md#environment).
 
+## ENV-01: Test mail server
+
+| | |
+|---|---|
+| Requirement | A local mail server receives what EspoCRM sends and supplies incoming mail. EspoCRM accepts it because its host and mail ports are on the list of allowed internal addresses. |
+| Design technique | Equivalence classes: listed and unlisted port, right and wrong password; roles |
+| Type | Automated, API, tagged `@mail` |
+| Status | Runs in CI |
+
+**Data:** each test has its own mailbox at `example.com` with a random password, and its own User with an Email Account for it.
+
+| Case | Kind | Steps | Expected result | Source |
+|---|---|---|---|---|
+| ENV-01.1 | Happy path | As a regular User, send an email to an address that the server has not seen before | The server has a message for this address with the right sender, subject and text | [Email Accounts in the EspoCRM docs](https://docs.espocrm.com/user-guide/imap-smtp-configuration/) |
+| ENV-01.2 | Happy path | Send a message to the User's mailbox from outside EspoCRM. Look for it in EspoCRM, run the job `CheckEmailAccounts` for the Email Account, and look again. | It is in EspoCRM only after the job, with the right sender and text | [Running jobs in the EspoCRM docs](https://docs.espocrm.com/administration/jobs/#running-jobs-in-cli) |
+| ENV-01.3 | Negative | As the User, create an Email Account with the host of the mail server and port 8080, once for IMAP and once for SMTP. Then change the port of the existing account to 8080. | 403 each time. The User has only the existing account, with its old ports. | [`emailServerAllowedAddressList` in the EspoCRM docs](https://docs.espocrm.com/administration/config-params/): host and port; status observed on 10.1.8 |
+| ENV-01.4 | Negative | As the User, send EspoCRM's test email with a wrong SMTP password, then with the right one | 500, and the mailbox of the recipient is empty. Then 200, and it has one message. | Observed on 10.1.8 |
+| ENV-01.5 | Roles | Create an Email Account as a regular User whose role has no access to Email Accounts, then as a portal User | 403, and the account does not exist | [Email Account access in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/scopes/EmailAccountScope.json); status observed |
+
+**Boundaries:** the allowed list has no range, only exact pairs of host and port, and ENV-01.3 covers a port that is not listed. Limits on the size or number of messages belong to the test cases for email.
+
+## ENV-02: Run scheduled jobs on demand
+
+| | |
+|---|---|
+| Requirement | A test can run a background job by name, and continues when the job has finished. It does not wait for a schedule. |
+| Design technique | Equivalence classes: job that exists, does not exist, or lacks its target; roles |
+| Type | Automated, API and console command, in the `settings` project. The [rule](../test-plan.md#tests-that-run-a-background-job) says why. |
+| Status | Runs in CI |
+
+| Case | Kind | Steps | Expected result | Source |
+|---|---|---|---|---|
+| ENV-02.1 | Happy path | Create a published Knowledge Base article that has expired and one without an expiration date. Run `ControlKnowledgeBaseArticleStatus`. | The expired article is Published before the job and Archived after it. The other one stays Published. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Modules/Crm/Jobs/ControlKnowledgeBaseArticleStatus.php) |
+| ENV-02.2 | Happy path | Run each of these jobs: `SendEmailReminders`, `SubmitPopupReminders`, `SendEmailNotifications`, `ProcessMassEmail`, `SendScheduledEmails`, `ProcessWebhookQueue`, `Cleanup` | EspoCRM has a new record of the job, with the status Success | [Running jobs in the EspoCRM docs](https://docs.espocrm.com/administration/jobs/#running-jobs-in-cli); status observed on 10.1.8 |
+| ENV-02.3 | Negative | Run a job that does not exist, an empty name, `CheckEmailAccounts` without an Email Account, and `CheckEmailAccounts` for one that does not exist | The test stops each time with an error that gives the reason | Observed on 10.1.8 |
+| ENV-02.4 | Roles | As Sales Manager A, then as a portal User, list the jobs and change the schedule of a job. Send the same requests as the administrator. | 403, and the schedule has not changed. 200 for the administrator. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Controllers/Job.php): administrators only; status observed |
+
+ENV-02.2 shows that these jobs can be run, not what they do. Their effect belongs to the test cases of each feature. Fetching mail is covered by ENV-01.2.
+
+**Boundaries:** do not apply. A job name has no limits, and the tests set no times or amounts.
+
+## ENV-03: Readiness after install
+
+| | |
+|---|---|
+| Requirement | The instance counts as ready only when the application API answers. An instance that is not installed also answers over HTTP, but is not ready. |
+| Design technique | Equivalence classes: installed and not installed |
+| Type | Automated, API and Docker |
+| Status | Runs in CI |
+
+**Data:** ENV-03.2 starts its own container from the same image and with the same health check, without installing EspoCRM, and removes it at the end. It has no network and no shared data, so the main instance is not touched.
+
+| Case | Kind | Steps | Expected result | Source |
+|---|---|---|---|---|
+| ENV-03.1 | Happy path | Run the health check of the installed instance. Request the settings through the API. | The check passes, and the API answers 200 | Observed on 10.1.8 |
+| ENV-03.2 | Negative | Wait until the instance that is not installed answers on its start page. Run its health check and request the settings through the API. | The start page answers 302, the API answers 500, and the check does not pass | Observed on 10.1.8 |
+
+**Boundaries:** do not apply. An instance is either installed or not, and there is no value with a limit.
+
+**Roles:** do not apply. The health check sends no credentials and asks for settings that EspoCRM shows to everyone, because the login page needs them.
+
 ## ENV-04: Serial project for settings tests
 
 | | |

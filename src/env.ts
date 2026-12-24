@@ -16,6 +16,11 @@ function required(name: string): string {
 export const env = {
   // 127.0.0.1 and not localhost: localhost can add seconds per connection on Windows.
   baseURL: `http://127.0.0.1:${process.env.ESPOCRM_PORT || '8090'}`,
+  /** The test mail server, for tests tagged `@mail`: its REST API, and its port for incoming mail. */
+  mailApiURL: `http://127.0.0.1:${process.env.ESPOCRM_MAIL_API_PORT || '8091'}`,
+  mailSmtpPort: Number(process.env.ESPOCRM_MAIL_SMTP_PORT || '3025'),
+  /** False when the instance runs without the mail server. Tests tagged `@mail` are then left out. */
+  withMail: process.env.ESPOCRM_MAIL !== 'off',
   adminUserName: 'admin',
   adminPassword: required('ESPOCRM_ADMIN_PASSWORD'),
   userPassword: required('ESPOCRM_USER_PASSWORD'),

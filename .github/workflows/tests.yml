@@ -42,7 +42,7 @@ jobs:
         run: npm run env:create
 
       - name: Pull images
-        run: docker compose pull --quiet
+        run: docker compose --profile mail pull --quiet
 
       - name: Install EspoCRM
         run: npm run app:reset
@@ -52,9 +52,11 @@ jobs:
 
       - name: Show container logs
         if: failure()
-        # MariaDB prints its generated root password, which GitHub does not know to mask.
+        # GitHub does not know to mask the root password that MariaDB generates, and the mail server
+        # prints the password of each mailbox that a first message creates.
         run: |
-          docker compose logs --no-color --tail 200 | sed 's/\(GENERATED ROOT PASSWORD: \).*/\1***/'
+          docker compose --profile mail logs --no-color --tail 200 |
+            sed -e 's/\(GENERATED ROOT PASSWORD: \).*/\1***/' -e 's/\( with password \)[^ ]*/\1***/'
 
       # The HTML report embeds the traces and screenshots of failed tests. Never add .env or .auth/.
       # Traces can contain passwords and tokens. That is accepted only because the passwords are
