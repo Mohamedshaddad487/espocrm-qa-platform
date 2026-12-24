@@ -62,7 +62,9 @@ function plannedRows(issues) {
 function closingTickets(issues) {
   const reference = `(?:#|${repository}#|https://github\\.com/${repository}/issues/)(\\d+)\\b`;
   const keyword = new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\\s+${reference}`, 'gi');
-  const closing = [...(process.env.PR_BODY ?? '').matchAll(keyword)].map((match) => Number(match[1]));
+  // In a comment or in code, these words are an example. If GitHub closes a ticket anyway, that run fails.
+  const text = (process.env.PR_BODY ?? '').replace(/<!--[\s\S]*?-->|```[\s\S]*?```|`[^`\n]*`/g, '``');
+  const closing = [...text.matchAll(keyword)].map((match) => Number(match[1]));
   return new Set([...closing, ...issues.filter((issue) => issue.state === 'closed').map((issue) => issue.number)]);
 }
 
@@ -82,6 +84,13 @@ function definedCases() {
   return new Set([...text.matchAll(/^(?:## |\| )([A-Z]+-\d+\.\d+|[A-Z]\d+)(?:: | \|)/gm)].map((match) => match[1]));
 }
 
+/** The code of a test file, without comments and without the titles of groups and switched-off tests. */
+function testCode(file) {
+  return readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+    .replace(/\.(?:describe|skip|fixme)(?:\.\w+)*\(\s*(['"`]).*?\1/g, '');
+}
+
 /** What is wrong with one row of the matrix, apart from its ticket. */
 function rowProblems([id, , , cases, checkedBy, rowState], defined) {
   const problems = [];
@@ -96,16 +105,15 @@ function rowProblems([id, , , cases, checkedBy, rowState], defined) {
     problems.push(`the state is "${rowState}", but there are no test cases`);
   }
 
-  if (rowState === 'Automated') {
-    const files = [...checkedBy.matchAll(/\]\(\.\.\/(tests\/[^)]+)\)/g)].map((match) => match[1]);
-    for (const file of files) if (!existsSync(file)) problems.push(`${file} does not exist`);
-    const code = files
-      .filter((file) => existsSync(file))
-      .map((file) => readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, ''))
-      .join('\n');
+  const files = [...checkedBy.matchAll(/\]\(\.\.\/(tests\/[^)]+)\)/g)].map((match) => match[1]);
+  for (const file of files) if (!existsSync(file)) problems.push(`${file} does not exist`);
+  // A manual row can have automated cases too. "Checked by" then links their tests and names the others.
+  if (rowState === 'Automated' || (rowState.startsWith('Manual') && files.length > 0)) {
+    const code = files.filter((file) => existsSync(file)).map(testCode).join('\n');
+    const manual = rowState === 'Automated' ? new Set() : caseIds(checkedBy);
     for (const name of listed) {
       const hasTest = ["'", '"', '`'].some((quote) => code.includes(`${quote}${name}: `));
-      if (!hasTest) problems.push(`the state is "Automated", but no test in "Checked by" has a title that starts with "${name}: "`);
+      if (!hasTest && !manual.has(name)) problems.push(`no test in the files under "Checked by" has a title that starts with "${name}: "`);
     }
   }
   return problems;

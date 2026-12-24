@@ -17,9 +17,9 @@ const files = {
 
 | Row | Feature | Ticket | Test cases | Checked by | State |
 |---|---|---|---|---|---|
-| X1 | Case of v1 | ${ticket(101)} | [X1](test-cases/demo.md#x1) | ${testFile} | Automated |
+| X1 | Case of v1 | ${ticket(101)} | [X1](test-cases/demo.md#x1) | Manual | Manual, not executed |
 | DEMO-01 | Search | ${ticket(101)} | [DEMO-01.1 to DEMO-01.3](test-cases/demo.md) | ${testFile} | Automated |
-| DEMO-02 | Printing | ${ticket(101)} | [DEMO-02.1](test-cases/demo.md) | Manual | Manual, not executed |
+| DEMO-02 | Printing | ${ticket(101)} | [DEMO-02.1 and DEMO-02.2](test-cases/demo.md) | ${testFile}, manual: DEMO-02.2 | Manual, not executed |
 | DEMO-03 | Text messages | ${ticket(101)} | - | - | Excluded: needs a paid service |
 | DEMO-04 | Import | ${ticket(102)} | - | - | Planned |
 `,
@@ -31,12 +31,16 @@ const files = {
 | DEMO-01.2 | Search |
 | DEMO-01.3 | Search |
 | DEMO-02.1 | Print |
+| DEMO-02.2 | Print |
 `,
-  'tests/demo.spec.ts': `test('X1: case', () => {});
+  'tests/demo.spec.ts': `test.describe('DEMO-01.3: group', () => {});
+/* test('DEMO-01.3: old', () => {}); */
+  // test('DEMO-01.3: old', () => {});
+test.fixme('DEMO-01.3: unfinished', () => {});
 test('DEMO-01.1: first', () => {});
 test('DEMO-01.2: second', () => {});
-  // test('DEMO-01.3: switched off', () => {});
 test('DEMO-01.3: third', () => {});
+test('DEMO-02.1: fourth', () => {});
 `,
 };
 type FileName = keyof typeof files;
@@ -116,8 +120,10 @@ const matrix = 'docs/coverage-matrix.md';
 const cases = 'docs/test-cases/demo.md';
 
 test('ENV-06.1: a matrix that matches its tickets passes', async ({ check }) => {
-  const { exitCode, output } = await check({ pullRequestText: 'Part of #102. Closes #101.' });
-  expect(output).toContain('5 rows, 2 automated, 1 manual, 1 excluded, 1 planned');
+  const { exitCode, output } = await check({
+    pullRequestText: 'Part of #102. Closes #101. <!-- Closes #102 --> Never write `Closes #102`.\n```\nCloses #102\n```',
+  });
+  expect(output).toContain('5 rows, 1 automated, 2 manual, 1 excluded, 1 planned');
   expect(exitCode).toBe(0);
 });
 
@@ -191,7 +197,17 @@ test.describe('ENV-06.3 to ENV-06.5: a wrong matrix fails', () => {
     {
       name: 'ENV-06.4: an automated case has no test',
       change: ['tests/demo.spec.ts', "\ntest('DEMO-01.3: third'", "\ntest('another'"],
-      problem: 'DEMO-01: the state is "Automated", but no test in "Checked by" has a title that starts with "DEMO-01.3: "',
+      problem: 'DEMO-01: no test in the files under "Checked by" has a title that starts with "DEMO-01.3: "',
+    },
+    {
+      name: 'ENV-06.4: an automated case of a manual row has no test',
+      change: ['tests/demo.spec.ts', "test('DEMO-02.1: fourth'", "test('another'"],
+      problem: 'DEMO-02: no test in the files under "Checked by" has a title that starts with "DEMO-02.1: "',
+    },
+    {
+      name: 'ENV-06.4: a linked test file does not exist',
+      change: [matrix, `${testFile}, manual: DEMO-02.2`, `${testFile}, [old](../tests/old.spec.ts), manual: DEMO-02.2`],
+      problem: 'DEMO-02: tests/old.spec.ts does not exist',
     },
     {
       name: 'ENV-06.5: a range ends one case too early',
