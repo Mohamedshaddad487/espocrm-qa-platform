@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 import { createTransport, type SendMailOptions } from 'nodemailer';
+import { createRecord, readJson } from './api';
 import { env } from './env';
 import { randomSuffix } from './names';
 
@@ -79,6 +80,39 @@ export async function waitForMessage(address: string, subject: string): Promise<
     expect(message, `a message "${subject}" for ${address}`).toBeDefined();
   }).toPass({ timeout: 15_000 });
   return message!;
+}
+
+/** The text part of a message, decoded. EspoCRM sends one beside the HTML part. */
+export function messageText({ mimeMessage }: ReceivedMessage): string {
+  const text = /Content-Type: text\/plain[^]*?\r\n\r\n([^]*?)\r\n--/.exec(mimeMessage)?.[1];
+  // The message itself stays out of the error: it could hold a password, and the CI log is public.
+  if (text === undefined) throw new Error('The message has no text part.');
+  const bytes = text
+    .replace(/=\r\n/g, '')
+    .replace(/=([0-9A-F]{2})/g, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
+  return Buffer.from(bytes, 'latin1').toString('utf8');
+}
+
+/**
+ * Gives EspoCRM the outgoing mail that a new instance does not have: a group email account that sends
+ * through the test mail server, and its address as the system's own. The address is a system-wide
+ * setting, so call this only in the `settings` project, which restores it. The account stays, unused.
+ */
+export async function setUpSystemMail(admin: APIRequestContext): Promise<void> {
+  requireMailTag();
+  const address = uniqueAddress();
+  await createRecord(admin, 'InboundEmail', {
+    name: address,
+    emailAddress: address,
+    status: 'Active',
+    useImap: false,
+    useSmtp: true,
+    smtpHost: mailServer.host,
+    smtpPort: mailServer.smtpPort,
+    smtpSecurity: '',
+    smtpAuth: false,
+  });
+  await readJson(await admin.put('Settings', { data: { outboundEmailFromAddress: address } }));
 }
 
 /** The fields of an Email Account in EspoCRM that sends from and fetches to a mailbox. */

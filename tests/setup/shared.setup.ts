@@ -4,7 +4,7 @@ import { createTestUser, type TestUser } from '../../src/builders';
 import { createExtraRoles } from '../../src/extra-roles';
 import { expect } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
-import { apiUserRole, salesManagerRole, salespersonRole } from '../../src/roles';
+import { apiUserRole, mailUserRole, salesManagerRole, salespersonRole } from '../../src/roles';
 import { saveSharedSession } from '../../src/sessions';
 import { neverEmptySettings, readSettings } from '../../src/settings';
 import { saveSharedState, sharedUserKeys, type SharedUserKey } from '../../src/shared-state';
@@ -31,6 +31,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
   const salespersonRoleId = await createId('Role', { name: `Salesperson ${run}`, ...salespersonRole });
   const salesManagerRoleId = await createId('Role', { name: `Sales Manager ${run}`, ...salesManagerRole });
   const apiUserRoleId = await createId('Role', { name: `API User ${run}`, ...apiUserRole });
+  const mailUserRoleId = await createId('Role', { name: `Mail User ${run}`, ...mailUserRole });
 
   const createSharedUser = (firstName: string, lastName: string, roleId: string, teamId: string) =>
     createTestUser(admin, {
@@ -70,7 +71,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
     await api.dispose();
   }
 
-  saveSharedState({ teamAId, teamBId, apiKey, users, settings });
+  saveSharedState({ teamAId, teamBId, apiKey, mailUserRoleId, users, settings });
 
   for (const key of sharedUserKeys) await saveSharedSession(browser, key, users[key].userName);
 });

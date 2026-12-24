@@ -42,6 +42,11 @@ export const salesManagerRole: RoleDefinition = {
   },
 };
 
+/** For Users with an Email Account of their own. See `createMailUser` in src/fixtures.ts. */
+export const mailUserRole: RoleDefinition = {
+  data: { Email: { create: 'yes', read: 'own', edit: 'own' }, EmailAccountScope: true },
+};
+
 const fullAccess: ScopeAccess = { create: 'yes', read: 'all', edit: 'all', delete: 'all' };
 
 /** Every entity type that the `createRecord` fixture is tested with. Add new ones here. */

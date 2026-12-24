@@ -17,12 +17,26 @@ export async function installedLoginLimit(): Promise<number> {
  * `GET Settings` does not return this limit, so nothing restores it by itself: see "Tests that change
  * a system-wide setting" in docs/test-plan.md.
  */
-export async function setLoginLimit(limit: number): Promise<void> {
-  const name = 'authMaxFailedAttemptNumber';
-  await docker(...command, 'config:set', name, String(limit), '--type=int');
+export function setLoginLimit(limit: number): Promise<void> {
+  return setParameter('authMaxFailedAttemptNumber', String(limit), 'int');
+}
+
+/**
+ * Sets how long the link of a password recovery works, such as `10 seconds`. `null` stands for the
+ * default of EspoCRM, 3 hours, which a new instance has. It counts for links that are requested later.
+ * As with the limit of failed logins, nothing restores it by itself.
+ */
+export function setRecoveryLinkLifetime(lifetime: string | null): Promise<void> {
+  // Only the type "auto" can take a value away.
+  return setParameter('passwordRecoveryRequestLifetime', String(lifetime), lifetime === null ? 'auto' : 'string');
+}
+
+/** Sets a config parameter, and throws if it does not have the value afterwards. */
+async function setParameter(name: string, value: string, type: 'int' | 'string' | 'auto'): Promise<void> {
+  await docker(...command, 'config:set', name, value, `--type=${type}`);
   const saved = await docker(...command, 'config:get', name);
-  if (saved !== String(limit)) throw new Error(`The limit of failed logins is ${saved} and not ${limit}.`);
+  if (saved !== value) throw new Error(`The config parameter ${name} is "${saved}" and not "${value}".`);
   // The web server caches the old configuration for up to two seconds, and a settings change in that
-  // time would write the old limit back. This clears the cache, as in scripts/app-reset.mjs.
+  // time would write the old value back. This clears the cache, as in scripts/app-reset.mjs.
   await docker(...inApp, 'apache2ctl', 'graceful');
 }
