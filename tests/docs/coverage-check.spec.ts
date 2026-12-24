@@ -37,7 +37,10 @@ const files = {
 /* test('DEMO-01.3: old', () => {}); */
   // test('DEMO-01.3: old', () => {});
 test.fixme('DEMO-01.3: unfinished', () => {});
+open(); // test('DEMO-01.3: old', () => {});
+route('**/api/**');
 test('DEMO-01.1: first', () => {});
+route('**/api');
 test('DEMO-01.2: second', () => {});
 test('DEMO-01.3: third', () => {});
 test('DEMO-02.1: fourth', () => {});
@@ -56,7 +59,8 @@ const issue = (number: number, body: string | null, more = {}) => ({
 });
 const firstPage = [
   issue(100, null),
-  issue(101, table('| DEMO-01 | Search | a | UI |', '| DEMO-02 | Printing | b | UI |', '| DEMO-03 | Text messages | c | UI |'), {
+  // The last row is in a table of its own, with another header.
+  issue(101, `${table('| DEMO-01 | Search | a | UI |', '| DEMO-02 | Printing | b | UI |')}\r\n\r\n|ID|Name|\r\n|---|---|\r\n|DEMO-03|Text messages|`, {
     state: 'closed',
   }),
 ];
@@ -135,7 +139,16 @@ test.describe('ENV-06.2: a row without a final state fails when its ticket close
     expect(exitCode).toBe(1);
   });
 
-  for (const reference of ['Closes #102', 'fixed: #102', `Resolves ${repository}#102`, `close https://github.com/${repository}/issues/102`]) {
+  const references = [
+    'Closes #102',
+    'fixed: #102',
+    `Resolves ${repository}#102`,
+    `close https://github.com/${repository}/issues/102`,
+    'Closes GH-102',
+    '_Closes #102_',
+    '**Closes:** #102',
+  ];
+  for (const reference of references) {
     test(`ENV-06.2: the pull request says "${reference}"`, async ({ check }) => {
       const { exitCode, output } = await check({ pullRequestText: `Adds the import.\r\n\r\n${reference}\r\n` });
       expect(output).toContain('1 problem(s)');
@@ -205,9 +218,19 @@ test.describe('ENV-06.3 to ENV-06.5: a wrong matrix fails', () => {
       problem: 'DEMO-02: no test in the files under "Checked by" has a title that starts with "DEMO-02.1: "',
     },
     {
+      name: 'ENV-06.4: a partly manual row links no test',
+      change: [matrix, `${testFile}, manual: DEMO-02.2`, 'manual: DEMO-02.2'],
+      problem: 'DEMO-02: no test in the files under "Checked by" has a title that starts with "DEMO-02.1: "',
+    },
+    {
       name: 'ENV-06.4: a linked test file does not exist',
       change: [matrix, `${testFile}, manual: DEMO-02.2`, `${testFile}, [old](../tests/old.spec.ts), manual: DEMO-02.2`],
       problem: 'DEMO-02: tests/old.spec.ts does not exist',
+    },
+    {
+      name: 'ENV-06.4: a test case belongs to no row',
+      change: [cases, '| DEMO-02.2 | Print |\n', '| DEMO-02.2 | Print |\n| DEMO-20.1 | Print |\n'],
+      problem: 'DEMO-20.1 is in docs/test-cases, but its row is not in the matrix',
     },
     {
       name: 'ENV-06.5: a range ends one case too early',

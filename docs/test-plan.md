@@ -15,7 +15,7 @@ The other modules are planned but not tested yet. The [coverage matrix](coverage
 
 ## Approach
 
-- Tests check EspoCRM only through the REST API and the web UI. Nothing in EspoCRM is mocked and the database is never read. The only stand-in is a small local server that answers like GitHub, for the tests of the coverage check.
+- Tests check EspoCRM only through the REST API and the web UI. Nothing in EspoCRM is mocked and the database is never read. The only stand-in is a small local server that answers like GitHub, for the tests of the coverage check. The rest of the framework is tested only through a running EspoCRM. This check has separate tests because it decides whether a ticket may close, and a gap that it misses would look like a pass.
 - Two things go through Docker instead: tests run background jobs with EspoCRM's own console command, and one test looks at the health check of the container.
 - API tests cover rules and limits. UI tests cover what a person sees. Hybrid tests act in one layer and check in the other.
 - Permission checks act as regular Users with the role under test. An API User with wide access only prepares data.

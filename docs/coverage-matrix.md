@@ -22,7 +22,7 @@ Do this in the pull request that closes the ticket:
 
 1. Write the test cases in `docs/test-cases`. Give each case the ID of its row and a number, such as `LEAD-05.1`, as a heading (`## LEAD-05.1: ...`) or in the first column of a table.
 2. Start the title of each automated test with the ID of its case, written out: `LEAD-05.1: ...`.
-3. In the row, list all its cases, link the test files in **Checked by**, and set the state. If a person checks every case, write `Manual` in **Checked by**. If a person checks only some of them, link the test files and name those cases: `manual: LEAD-05.4`. "LEAD-05.1 to LEAD-05.4" stands for four cases.
+3. In the row, list all its cases, link the test files in **Checked by**, and set the state. If a person checks every case, write only `Manual` in **Checked by**. If a person checks only some of them, link the test files and add the manual cases, such as `manual: LEAD-05.4`. You can shorten a list of cases: `LEAD-05.1 to LEAD-05.4` stands for four.
 4. Write "Closes #43" in the text of the pull request, with the number of your ticket. Repeat the word for each ticket: "Closes #43, closes #44".
 5. Run `npm run coverage:check`.
 
@@ -36,12 +36,14 @@ If a ticket gets, loses or renames a row, change the table here too.
 - a row of a ticket is missing here, is here twice, or has another ticket or feature name
 - a state is unknown, or an excluded row has no reason
 - an automated or manual row has no test cases
-- the cases of a row differ from those in the test case files
+- the cases of a row differ from those in the test case files, or a case there belongs to no row
 - a linked test file does not exist, or an automated case has no test in the linked files
+
+A ticket can also close in a way that the text of the pull request does not show, such as a commit message. The check then finds a row that is still `Planned` only after the ticket has closed.
 
 Only tickets opened by the owner of this repository count. If GitHub cannot be reached or refuses the request, the check says "NOT CHECKED" and ends with exit code 2 instead of 1. It never passes in that case.
 
-The check reads the titles of the tests and does not run them. It ignores comments, groups and tests marked `skip` or `fixme`. It cannot tell whether the test cases of a row are good enough. That is for the review.
+The check reads the titles of the tests and does not run them. It ignores comments, the titles of groups, and tests marked `skip` or `fixme`. It does not notice a group that is switched off as a whole, or a title that is only a text somewhere else in the file. It cannot tell whether the test cases of a row are good enough. That is for the review.
 
 On your machine the check needs no account. Without one, GitHub allows 60 requests an hour, and each run needs a few. To raise the limit, set `GITHUB_TOKEN` in your shell. To also check the text of a pull request, set `PR_BODY`.
 

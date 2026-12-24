@@ -8,10 +8,10 @@ const matrixFile = 'docs/coverage-matrix.md';
 const casesFolder = 'docs/test-cases';
 const state = /^(Planned|Automated|Manual, not executed|Manual, executed|Excluded: \S.*)$/;
 
-/** The cells of each row of the table that starts with this header. */
-function tableRows(markdown, header) {
+/** The cells of each row of the matrix. */
+function matrixRows(markdown) {
   const lines = markdown.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.startsWith(header));
+  const start = lines.findIndex((line) => line.startsWith('| Row | Feature |'));
   if (start === -1) return [];
   const rows = lines.slice(start + 2);
   const end = rows.findIndex((line) => !line.startsWith('|'));
@@ -46,7 +46,12 @@ async function readIssues() {
 function plannedRows(issues) {
   return issues.flatMap(({ number, body }) => {
     const text = body ?? '';
-    const rows = tableRows(text, '| Row | Feature |').map(([id, feature]) => ({ id, feature, ticket: number }));
+    // Any table row that starts with a row ID, so that a second table or another header hides nothing.
+    const rows = [...text.matchAll(/^[ \t]*\|[ \t]*([A-Z]+-\d+)[ \t]*\|(.*?)(?<!\\)\|/gm)].map(([, id, feature]) => ({
+      id,
+      feature: feature.trim(),
+      ticket: number,
+    }));
     // The cases of v1 have no table. The epics list them: "- #2: Valid login (P1); Login lockout (M1)".
     const v1 = text.split('### Already covered by v1')[1]?.split('\n#')[0] ?? '';
     for (const [, ticket, cases] of v1.matchAll(/^- #(\d+): (.+)$/gm)) {
@@ -60,8 +65,9 @@ function plannedRows(issues) {
 
 /** The tickets that are closed, and those that the text of this pull request closes. */
 function closingTickets(issues) {
-  const reference = `(?:#|${repository}#|https://github\\.com/${repository}/issues/)(\\d+)\\b`;
-  const keyword = new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\\s+${reference}`, 'gi');
+  const reference = `(?:#|GH-|${repository}#|https?://github\\.com/${repository}/issues/)(\\d+)`;
+  // The words can be bold or italic.
+  const keyword = new RegExp(`(?<![a-z\\d])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)[*_]*:?[*_]*\\s+[*_]*${reference}`, 'gi');
   // In a comment or in code, these words are an example. If GitHub closes a ticket anyway, that run fails.
   const text = (process.env.PR_BODY ?? '').replace(/<!--[\s\S]*?-->|```[\s\S]*?```|`[^`\n]*`/g, '``');
   const closing = [...text.matchAll(keyword)].map((match) => Number(match[1]));
@@ -87,7 +93,8 @@ function definedCases() {
 /** The code of a test file, without comments and without the titles of groups and switched-off tests. */
 function testCode(file) {
   return readFileSync(file, 'utf8')
-    .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+    // Block comments only at the start of a line: "/**" and "**/" are also part of URL patterns.
+    .replace(/^\s*\/\*[\s\S]*?\*\/|(?:^|\s)\/\/.*$/gm, '')
     .replace(/\.(?:describe|skip|fixme)(?:\.\w+)*\(\s*(['"`]).*?\1/g, '');
 }
 
@@ -108,7 +115,7 @@ function rowProblems([id, , , cases, checkedBy, rowState], defined) {
   const files = [...checkedBy.matchAll(/\]\(\.\.\/(tests\/[^)]+)\)/g)].map((match) => match[1]);
   for (const file of files) if (!existsSync(file)) problems.push(`${file} does not exist`);
   // A manual row can have automated cases too. "Checked by" then links their tests and names the others.
-  if (rowState === 'Automated' || (rowState.startsWith('Manual') && files.length > 0)) {
+  if (rowState === 'Automated' || (rowState.startsWith('Manual') && checkedBy !== 'Manual')) {
     const code = files.filter((file) => existsSync(file)).map(testCode).join('\n');
     const manual = rowState === 'Automated' ? new Set() : caseIds(checkedBy);
     for (const name of listed) {
@@ -154,6 +161,9 @@ function findProblems(matrix, planned, closing) {
     }
   }
   for (const { id, ticket } of tickets.values()) if (!seen.has(id)) problems.push(`${id}: the row from #${ticket} is missing`);
+  for (const name of defined) {
+    if (!seen.has(name.split('.')[0])) problems.push(`${name} is in ${casesFolder}, but its row is not in the matrix`);
+  }
   return problems;
 }
 
@@ -170,7 +180,7 @@ try {
 }
 
 if (issues) {
-  const matrix = tableRows(readFileSync(matrixFile, 'utf8'), '| Row | Feature |');
+  const matrix = matrixRows(readFileSync(matrixFile, 'utf8'));
   const problems = findProblems(matrix, plannedRows(issues), closingTickets(issues));
   if (problems.length > 0) {
     console.error(`${matrixFile} has ${problems.length} problem(s). The rules are in that file.`);
