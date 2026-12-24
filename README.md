@@ -16,19 +16,22 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | L2 | A Salesperson can create a lead, and the saved lead shows the entered values | UI |
 | L4 | An empty lead is refused, and so is one with only a job title | API and UI |
 | L5 | The first and the last name of a lead can have up to 100 characters each | API |
+| C1 | A Salesperson can convert a lead to an account, a contact and an opportunity that are linked | Hybrid |
+| C3 | Conversion is refused when the User may not create one of the requested records | API |
 | O1 | A new opportunity starts as Prospecting with 10% | API |
 | O2 | Each opportunity stage sets its default probability | API |
 | O3 | The probability follows the stage when a Salesperson closes and reopens an opportunity | Hybrid |
 | O4 | The probability of a new opportunity is limited to 0 to 100 | API |
 | M1 | Repeated failed logins are blocked | Manual, not executed |
+| M4 | A second attempt to convert a lead | Manual, not executed |
 | ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |
 | ENV-05 | The test data builders for records, roles, Users and portal Users work | API |
 
-Lead conversion comes next.
-
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
-- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
+- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
 - [Traceability matrix](docs/traceability-matrix.md)
+- [Exploratory charter for lead conversion](docs/exploratory/lead-conversion.md), not executed
+- [Bug report format](docs/bug-report-format.md)
 
 ## Run it
 

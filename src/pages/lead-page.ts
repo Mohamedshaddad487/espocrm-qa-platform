@@ -29,6 +29,8 @@ export type LeadFormField =
  */
 export class LeadPage extends RecordPage {
   readonly createButton: Locator;
+  /** On the page of a saved lead. It opens the form in `LeadConversionPage`. */
+  readonly convertButton: Locator;
   /** Next to the name in the form. EspoCRM hides it again after a few seconds. */
   readonly nameRequiredMessage: Locator;
   /** The buttons at the top of the page of a saved lead, with the "..." menu. */
@@ -41,6 +43,7 @@ export class LeadPage extends RecordPage {
   constructor(page: Page) {
     super(page, 'Lead');
     this.createButton = page.getByRole('link', { name: 'Create Lead' });
+    this.convertButton = page.getByRole('button', { name: 'Convert', exact: true });
     this.nameRequiredMessage = page.getByText('Name is required', { exact: true });
     this.recordActions = page.locator('.record-buttons');
     this.listedNames = page.locator('tr[data-id] td[data-name="name"]');

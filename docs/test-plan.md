@@ -20,6 +20,8 @@ Four areas of the free core of EspoCRM 10.1.8:
 - Every test creates its own uniquely named records, so tests run in parallel. No test relies on totals or empty lists.
 - Tests that change a system-wide setting run alone, after all others. See [the rule](#tests-that-change-a-system-wide-setting).
 - Cases that would disturb other tests even so, such as login lockout, are manual.
+- The [exploratory charter](exploratory/lead-conversion.md) for lead conversion looks for what the scripted cases do not show. Defects are written down in the [bug report format](bug-report-format.md).
+- Manual cases and the exploratory session are marked "Not executed" until a person has run them.
 - `@smoke` marks a quick check of the basics. `@critical` marks cases where a failure means wrong access or broken sales data.
 - The full suite, type checking and linting run on every pull request and on `main`. A test that passes only on retry is reported as flaky.
 
