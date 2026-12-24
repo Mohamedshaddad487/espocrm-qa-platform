@@ -16,7 +16,7 @@ import {
   tokenAuth,
   type EspoRecord,
 } from './api';
-import { createTestUser, requiredFields, type TestUser } from './builders';
+import { createTestUser, requiredFields, type ApiUser, type TestUser } from './builders';
 import { env } from './env';
 import { createMailbox, emailAccountFields, type Mailbox } from './mail';
 import { randomSuffix } from './names';
@@ -62,6 +62,11 @@ interface TestFixtures {
    * tests about more than one type.
    */
   createUserOfType: (type: UserType) => Promise<TestUser>;
+  /**
+   * Creates an API User without a role. EspoCRM writes the secret key of an `Hmac` User into its
+   * configuration, so create these only in the `settings` project.
+   */
+  createApiUser: (authMethod: 'ApiKey' | 'Hmac', data?: Record<string, unknown>) => Promise<ApiUser>;
   /**
    * Creates a regular User with a mailbox on the test mail server and an Email Account in EspoCRM
    * that sends from it and fetches to it. Tag the test `@mail`. To fetch, use
@@ -179,6 +184,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   createUserOfType: async ({ createUser, createPortalUser }, use) => {
     await use((type) => (type === 'portal' ? createPortalUser({}) : createUser({ type })));
+  },
+
+  createApiUser: async ({ admin }, use) => {
+    await use(async (authMethod, data) => {
+      const user = { type: 'api', userName: `api.${randomSuffix()}`, authMethod, ...data };
+      const { id, apiKey, secretKey } = await createRecord(admin, 'User', user);
+      return { id, apiKey: String(apiKey), secretKey: String(secretKey) };
+    });
   },
 
   createMailUser: async ({ apiAs, createUser, shared }, use) => {

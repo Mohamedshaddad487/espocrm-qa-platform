@@ -12,6 +12,14 @@ export interface TestUser {
   portalId?: string;
 }
 
+/** An API User. Both keys are secrets: never use them in a title or in `expect`. */
+export interface ApiUser {
+  id: string;
+  apiKey: string;
+  /** Only for the method HMAC. */
+  secretKey: string;
+}
+
 /** Creates a regular User, or a portal User if `data` says so, and logs them in through the API. */
 export async function createTestUser(
   admin: APIRequestContext,

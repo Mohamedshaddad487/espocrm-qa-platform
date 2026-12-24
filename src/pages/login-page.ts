@@ -2,7 +2,14 @@ import type { Locator, Page } from '@playwright/test';
 
 export class LoginPage {
   readonly loginButton: Locator;
+  readonly userNameInput: Locator;
   readonly wrongCredentialsMessage: Locator;
+  /** After a login that is refused for another reason than the login data, such as the IP address. */
+  readonly accessDeniedMessage: Locator;
+  /** For everyone but administrators, after a login or any other action. */
+  readonly maintenanceMessage: Locator;
+  /** What an administrator sees after the login while the maintenance mode is on. */
+  readonly maintenanceNotice: Locator;
   /** Next to the empty field. It stays until the User clicks into the form. */
   readonly userNameRequiredMessage: Locator;
   /** Instead of the login page, when the session has ended and the open form has unsaved input. */
@@ -16,7 +23,11 @@ export class LoginPage {
 
   constructor(private readonly page: Page) {
     this.loginButton = page.getByRole('button', { name: 'Log in' });
+    this.userNameInput = page.getByLabel('Username');
     this.wrongCredentialsMessage = page.getByText('Wrong username/password');
+    this.accessDeniedMessage = page.getByText('Access denied', { exact: true });
+    this.maintenanceMessage = page.getByText('The application currently is in maintenance mode.');
+    this.maintenanceNotice = page.locator('.modal-dialog').filter({ hasText: 'Only admin users have access.' });
     this.userNameRequiredMessage = page.getByText('Username can not be empty', { exact: true });
     this.loggedOutMessage = page.getByText('Logged out. The session is inactive.');
     this.forgotPasswordLink = page.getByText('Forgot Password?', { exact: true });
@@ -29,7 +40,7 @@ export class LoginPage {
   }
 
   async logIn(userName: string, password: string): Promise<void> {
-    await this.page.getByLabel('Username').fill(userName);
+    await this.userNameInput.fill(userName);
     await this.page.getByLabel('Password', { exact: true }).fill(password);
     await this.loginButton.click();
   }
