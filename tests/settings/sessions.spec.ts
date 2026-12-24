@@ -11,7 +11,7 @@ import { saveSharedState, sharedUserKeys } from '../../src/shared-state';
 
 // Every session that a test checks belongs to a new User: these tests end sessions.
 
-/** The settings are in hours. EspoCRM counts in whole minutes, so this is the shortest time. */
+/** The settings are in hours. */
 const oneMinute = 1 / 60;
 
 const test = base.extend<{ endExpiredSessions: () => Promise<void> }>({

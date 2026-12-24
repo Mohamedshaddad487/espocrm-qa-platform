@@ -7,6 +7,7 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | Area | Tested so far |
 |---|---|
 | Login | Valid and wrong passwords in the UI, and API requests without valid credentials. Manual and not executed yet: the block after repeated failed logins. |
+| Sessions | The login form, inactive and unknown Users, logout, one session per User, sessions that end while a page is open, and ending all sessions of a User |
 | Roles and permissions | Which leads a Salesperson and a Sales Manager can see, edit and delete |
 | Leads | Creating a lead, the required name and the length limits of names |
 | Lead conversion | Converting a lead to an account, a contact and an opportunity, and the refusal when a create permission is missing. Manual and not executed yet: a second attempt to convert the same lead. |
@@ -16,7 +17,7 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 All other features are planned. The [coverage matrix](docs/coverage-matrix.md#all-rows) lists every feature with its ticket, test cases and state.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
-- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
+- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [login form and sessions](docs/test-cases/sessions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
 - [Coverage matrix](docs/coverage-matrix.md): every feature with its ticket, test cases and state, and how to update it
 - [Traceability matrix](docs/traceability-matrix.md): the requirements of the first version, with their sources
 - [Exploratory charter for lead conversion](docs/exploratory/lead-conversion.md), not executed

@@ -4,7 +4,7 @@
 
 Four areas of the free core of EspoCRM 10.1.8:
 
-- login, roles and permissions
+- login, sessions, roles and permissions
 - leads
 - lead conversion to an account, a contact and an opportunity
 - opportunity stages and probability
@@ -36,7 +36,7 @@ Most tests use the [shared Users](#environment), and many of them run at the sam
 1. **The result depends on everything a User or team has**, as on a dashboard, in a calendar, in activities, notifications, reports and kanban boards, and in every count. Records of other tests would show up there. Such a test creates its own User and its own team.
 2. **The test ends sessions, changes a password or locks an account.** With a shared User, it would log out or lock out other tests. Such a test creates its own User.
 
-`createUser` in `src/fixtures.ts` creates the User. For a team, call `createRecord` from `src/api.ts` with the `admin` client. Give the test's records to this User and team explicitly: without an `assignedUserId`, the `createRecord` fixture assigns tasks, meetings and calls to Salesperson A. `pageAs` opens only sessions of shared Users, so log in with `LoginPage`.
+`createUser` in `src/fixtures.ts` creates the User. For a team, call `createRecord` from `src/api.ts` with the `admin` client. Give the test's records to this User and team explicitly: without an `assignedUserId`, the `createRecord` fixture assigns tasks, meetings and calls to Salesperson A. `pageAs(user)` logs a new User in through the login form, in a session of its own for each page. For a shared User it opens the one saved session that all tests use, so never end that one.
 
 ## Tests that change a system-wide setting
 
@@ -65,6 +65,8 @@ EspoCRM leaves some work to background jobs, for example fetching mail, sending 
 1. **A job without a target** works on the waiting records of every test. If two tests ran one at the same time, each could do the other's work, or do it twice. Put such a test in `tests/settings`, where one test runs at a time and no other project is running. This is why the `settings` project also has tests that change no setting.
 2. **A job with a target**, such as `CheckEmailAccounts` for one Email Account, touches only that record. It can run in any project, as long as the test created the record itself.
 3. `runJob` throws if there is no such job or if EspoCRM reports that it failed. A job that has finished can still have done nothing, so always check its result too.
+
+The job `AuthTokenControl` can end the sessions of every User, also those of the shared Users. `endExpiredSessions` in `tests/settings/sessions.spec.ts` runs it and then logs the shared Users in again.
 
 `bin/command app-info --jobs` in the container lists the names. `ProcessJobGroup` and the `ProcessJobQueue` jobs are part of the scheduler and not meant to be run this way.
 
