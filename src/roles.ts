@@ -9,9 +9,18 @@ interface ScopeAccess {
 }
 
 export interface RoleDefinition {
-  assignmentPermission: Level;
-  data: Record<string, ScopeAccess>;
+  assignmentPermission?: Level;
+  /** Access per entity type. Areas without levels, such as Import, are only on or off. */
+  data: Record<string, ScopeAccess | boolean>;
 }
+
+type PortalLevel = 'all' | 'account' | 'contact' | 'own' | 'no';
+
+/** Access per entity type, for a portal role. */
+export type PortalAccess = Record<
+  string,
+  Partial<Record<'read' | 'edit' | 'delete' | 'stream', PortalLevel>> & { create?: 'yes' | 'no' }
+>;
 
 function onSalesRecords(access: ScopeAccess): Record<string, ScopeAccess> {
   return { Lead: access, Opportunity: access, Account: access, Contact: access };
@@ -31,13 +40,36 @@ export const salesManagerRole: RoleDefinition = {
   },
 };
 
+const fullAccess: ScopeAccess = { create: 'yes', read: 'all', edit: 'all', delete: 'all' };
+
+/** Every entity type that the `createRecord` fixture is tested with. Add new ones here. */
+export const recordTypes = [
+  'Lead',
+  'Opportunity',
+  'Account',
+  'Contact',
+  'Case',
+  'Task',
+  'Meeting',
+  'Call',
+  'Email',
+  'EmailTemplate',
+  'Campaign',
+  'TargetList',
+  'KnowledgeBaseArticle',
+  'Document',
+] as const;
+
 /** For the API User that prepares test records. It is never the subject of a permission test. */
 export const apiUserRole: RoleDefinition = {
   assignmentPermission: 'all',
   data: {
-    ...onSalesRecords({ create: 'yes', read: 'all', edit: 'all', delete: 'all', stream: 'all' }),
+    ...Object.fromEntries(recordTypes.map((type) => [type, fullAccess])),
+    ...onSalesRecords({ ...fullAccess, stream: 'all' }),
     // Needed to assign records to any User and to put them in any team.
     User: { read: 'all', edit: 'no' },
     Team: { read: 'all' },
+    // Without it, EspoCRM accepts only the User's own address as the sender of an email record.
+    Import: true,
   },
 };

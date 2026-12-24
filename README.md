@@ -10,11 +10,13 @@ Automated and manual tests for the free core of [EspoCRM](https://www.espocrm.co
 | P2 | API requests without valid credentials are refused | API |
 | L1 | A lead can be created and gets the status New | API |
 | M1 | Repeated failed logins are blocked | Manual, not executed |
+| ENV-04 | Tests that change system-wide settings run alone and restore them | UI and API |
+| ENV-05 | The test data builders for records, roles, Users and portal Users work | API |
 
 Roles and permissions, more lead cases, lead conversion and opportunity stages come next.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
-- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md)
+- Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [test environment](docs/test-cases/environment.md)
 - [Traceability matrix](docs/traceability-matrix.md)
 
 ## Run it
@@ -32,10 +34,13 @@ npm test
 | Command | Purpose |
 |---|---|
 | `npm test -- --project=api` | One layer: `api`, `ui` or `hybrid` |
+| `npm test -- --project=settings --no-deps` | Only the tests that change system-wide settings. Needs an earlier full run on the same instance. Without `--no-deps`, all other tests run first. |
 | `npm test -- --grep @smoke` | Quick check. `@critical` marks cases about wrong access or broken sales data. |
 | `npm run report` | Open the last HTML report |
 | `npm run typecheck` and `npm run lint` | Static checks, also run in CI |
 | `docker compose down --volumes` | Remove the instance and its data |
+
+If a run is killed while a settings test is running, run `npm run app:reset` before the next one. The changed setting could still be there, and the next run would take it for the normal value.
 
 EspoCRM runs at `http://127.0.0.1:8090`. The user name of the administrator is `admin`.
 
@@ -61,8 +66,11 @@ Run `npm run app:reset` after you change one of them.
 | `compose.yaml` | EspoCRM and MariaDB, used locally and in CI |
 | `tests/setup` | Creates the shared teams, roles, Users and login sessions, once per run |
 | `tests/api`, `tests/ui`, `tests/hybrid` | Tests by layer (`hybrid` has no tests yet) |
-| `src` | Page objects, API client and fixtures |
+| `tests/settings` | Tests that change a system-wide setting. They run last and one at a time. |
+| `src` | Page objects, API client, fixtures and test data builders |
 | `docs` | Manual test documents |
+
+**Before you write a test that changes a system-wide setting**, read [the rule](docs/test-plan.md#tests-that-change-a-system-wide-setting). The builders for records, roles and Users are described in `src/fixtures.ts`.
 
 Login state and API credentials are saved in `.auth/`, which git ignores. Local reports and traces can contain passwords and local paths, so do not share them.
 

@@ -1,17 +1,13 @@
 import { test as setup } from '@playwright/test';
-import { apiKeyAuth, createRecord, openApi, passwordAuth, requestToken, tokenAuth } from '../../src/api';
+import { apiKeyAuth, createRecord, openAdminApi, openApi, tokenAuth } from '../../src/api';
+import { createTestUser, type TestUser } from '../../src/builders';
 import { env } from '../../src/env';
 import { expect } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
 import { LoginPage } from '../../src/pages/login-page';
 import { apiUserRole, salesManagerRole, salespersonRole } from '../../src/roles';
-import {
-  saveSharedState,
-  sessionFile,
-  sharedUserKeys,
-  type SharedUser,
-  type SharedUserKey,
-} from '../../src/shared-state';
+import { neverEmptySettings, readSettings } from '../../src/settings';
+import { saveSharedState, sessionFile, sharedUserKeys, type SharedUserKey } from '../../src/shared-state';
 
 // Names carry a suffix per run, so the suite can run again on the same instance
 // without meeting the users, or outdated roles, of an earlier run.
@@ -21,7 +17,9 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
   // A fresh instance is slow on its first requests, and this one test does all the preparation.
   setup.setTimeout(120_000);
 
-  const admin = await openApi(passwordAuth(env.adminUserName, env.adminPassword));
+  const admin = await openAdminApi();
+  await expect(await admin.put('Settings', { data: neverEmptySettings })).toHaveStatus(200);
+  const settings = await readSettings(admin);
   const createId = async (entityType: string, data: Record<string, unknown>) =>
     (await createRecord(admin, entityType, data)).id;
 
@@ -34,27 +32,17 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
   const salesManagerRoleId = await createId('Role', { name: `Sales Manager ${run}`, ...salesManagerRole });
   const apiUserRoleId = await createId('Role', { name: `API User ${run}`, ...apiUserRole });
 
-  const createSharedUser = async (
-    firstName: string,
-    lastName: string,
-    roleId: string,
-    teamId: string,
-  ): Promise<SharedUser> => {
-    const userName = `${firstName}.${lastName}.${run}`.toLowerCase();
-    const user = await createRecord(admin, 'User', {
-      type: 'regular',
-      userName,
+  const createSharedUser = (firstName: string, lastName: string, roleId: string, teamId: string) =>
+    createTestUser(admin, {
+      userName: `${firstName}.${lastName}.${run}`.toLowerCase(),
       firstName,
       lastName: `${lastName} ${run}`,
-      password: env.userPassword,
       rolesIds: [roleId],
       teamsIds: [teamId],
       defaultTeamId: teamId,
     });
-    return { id: user.id, name: user.name, userName, token: await requestToken(userName, env.userPassword) };
-  };
 
-  const users: Record<SharedUserKey, SharedUser> = {
+  const users: Record<SharedUserKey, TestUser> = {
     salespersonA: await createSharedUser('SalespersonA', 'Test', salespersonRoleId, teamAId),
     salesManagerA: await createSharedUser('SalesManagerA', 'Test', salesManagerRoleId, teamAId),
     salespersonB: await createSharedUser('SalespersonB', 'Test', salespersonRoleId, teamBId),
@@ -81,7 +69,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
     await api.dispose();
   }
 
-  saveSharedState({ teamAId, teamBId, apiKey, users });
+  saveSharedState({ teamAId, teamBId, apiKey, users, settings });
 
   for (const key of sharedUserKeys) {
     const context = await browser.newContext();
