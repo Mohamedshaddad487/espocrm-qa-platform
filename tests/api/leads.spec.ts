@@ -1,4 +1,4 @@
-import type { EspoRecord } from '../../src/api';
+import { validationFailure, type EspoRecord } from '../../src/api';
 import { expect, test } from '../../src/fixtures';
 
 test('L1: create a lead through the API', { tag: '@smoke' }, async ({ api, uniqueName }) => {
@@ -12,11 +12,6 @@ test('L1: create a lead through the API', { tag: '@smoke' }, async ({ api, uniqu
   await expect(saved).toHaveStatus(200);
   expect(await saved.json()).toMatchObject({ id, lastName, status: 'New' });
 });
-
-/** The part of a 400 answer that names the refused field and the broken rule. */
-function validationFailure(field: string, type: string) {
-  return { messageTranslation: { label: 'validationFailure', data: { field, type } } };
-}
 
 test.describe('L4: an empty lead is refused', () => {
   const withoutName = [

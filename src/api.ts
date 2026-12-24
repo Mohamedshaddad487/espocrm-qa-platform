@@ -74,3 +74,8 @@ export async function describeResponse(response: APIResponse): Promise<string> {
   const body = (await response.text()).slice(0, 500) || 'empty body';
   return `${response.url()} answered ${response.status()} (${reason}): ${body}`;
 }
+
+/** The part of a 400 answer that names the refused field and the broken rule. */
+export function validationFailure(field: string, type: string) {
+  return { messageTranslation: { label: 'validationFailure', data: { field, type } } };
+}
