@@ -7,7 +7,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 | Area | Tested so far |
 |---|---|
 | Login | Valid and wrong passwords in the UI, API requests without valid credentials, and the block of an IP address after too many failed logins |
-| Sessions | The login form, inactive and unknown Users, logout, one session per User, sessions that end while a page is open, and ending all sessions of a User |
+| Sessions | The login form, inactive and unknown Users, logout, each time limit of sessions on its own, one session per User, sessions that end while a page is open, and ending all sessions of a User |
 | Roles and permissions | Which leads a Salesperson and a Sales Manager can see, edit and delete |
 | Leads | Creating a lead, the required name and the length limits of names |
 | Lead conversion | Converting a lead to an account, a contact and an opportunity, the refusal when a create permission is missing, and a second attempt to convert the same lead |

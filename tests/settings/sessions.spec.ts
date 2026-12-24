@@ -62,7 +62,7 @@ async function activeSessions(admin: APIRequestContext, user?: TestUser): Promis
 
 test.describe('AUTH-07: token lifetime and idle time', () => {
   // One test for both settings, because the sessions have to get older than one minute.
-  test('AUTH-07.1: an unused session ends after the idle time, and a used one after its lifetime', async ({
+  test('AUTH-07.1: each setting on its own ends sessions when its time is over', async ({
     admin,
     browser,
     apiAs,

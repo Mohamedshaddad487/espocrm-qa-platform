@@ -66,7 +66,7 @@ A session is what EspoCRM calls an auth token: every login creates one. Logging 
 
 | | |
 |---|---|
-| Requirement | The settings **Auth Token Lifetime** and **Auth Token Max Idle Time** end sessions. Both are in hours, and 0 means no limit. |
+| Requirement | **Auth Token Max Idle Time** ends sessions that have not been used for that time, and **Auth Token Lifetime** ends sessions that are older than that time. Each setting is tested on its own, with the other one set to 0. Both are in hours, and 0 means no limit. |
 | Design technique | Boundary values: before and after the time, 0 and below 0; equivalence classes: used and unused session |
 | Type | Automated, UI and API, in the `settings` project |
 | Status | Runs in CI |
@@ -75,7 +75,7 @@ A session is what EspoCRM calls an auth token: every login creates one. Logging 
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| AUTH-07.1 | Happy path, boundary | Set the idle time to one minute and the lifetime to 0. Open three sessions of one User: one unused, one used every few seconds, one in a browser that is then closed. Run the job at once and again after a minute. Then open a new session, set the lifetime to one minute and the idle time to 0, and run the job again. Open the closed browser. | At once, no session ends. After a minute, the unused session and that of the browser end, and the used one does not. With the lifetime, the used session ends too, and the new one does not. The browser shows the login form, and the User can log in again. | [Descriptions of both settings in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/i18n/en_US/Settings.json); [job](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/Jobs/AuthTokenControl.php) |
+| AUTH-07.1 | Happy path, boundary | Set the idle time to one minute and the lifetime to 0. Open three sessions of one User: one unused, one used every few seconds, one in a browser that is then closed. Run the job at once and again after a minute. Then open a new session, set the lifetime to one minute and the idle time to 0, and run the job again. Open the closed browser. | With the idle time: at once, no session ends. After a minute, the unused session and that of the browser end, and the used one does not. With the lifetime: the used session, now older than a minute, ends, and the new one does not. The browser shows the login form, and the User can log in again. | [Descriptions of both settings in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/i18n/en_US/Settings.json); [job](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/Jobs/AuthTokenControl.php) |
 | AUTH-07.2 | Happy path | Read both settings of an instance on which nobody has changed them | Lifetime 0, idle time 48 | [Defaults in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/defaults/config.php) |
 | AUTH-07.3 | Boundary, negative | Set each setting to 0, 0.5, -1 and a text | 0 and 0.5 are saved. -1 and the text are refused with 400, and the setting keeps its value. | [Setting definitions in the source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/entityDefs/Settings.json); status observed |
 
