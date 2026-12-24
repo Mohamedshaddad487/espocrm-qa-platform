@@ -2,12 +2,13 @@
 
 ## Scope
 
-Five areas of the free core of EspoCRM 10.1.8:
+Six areas of the free core of EspoCRM 10.1.8:
 
 - login, sessions, roles and permissions
 - leads
 - lead conversion to an account, a contact and an opportunity
 - opportunity stages and probability
+- account fields, validation, addresses and duplicates
 - records, links, errors, paging and attachments through the REST API
 
 The other modules are planned but not tested yet. The [coverage matrix](coverage-matrix.md) lists every feature with its state.
@@ -22,6 +23,7 @@ The other modules are planned but not tested yet. The [coverage matrix](coverage
 - Permission checks act as regular Users with the role under test. An API User with wide access only prepares data.
 - A denial is proved by the refused request **and** by the record staying unchanged.
 - Every test creates its own uniquely named records, so tests run in parallel. No test relies on totals or empty lists of a shared User or team. See [the rule](#tests-that-need-their-own-user).
+- EspoCRM shares a phone number, with its type, and an email address, with its opted-out and invalid marks, between all records that hold it. So a test uses its own numbers and addresses.
 - Tests that change a system-wide setting run alone, locally after all others and in CI on their own instance. See [the rule](#tests-that-change-a-system-wide-setting).
 - Every test case is automated. A feature that cannot be automated here is excluded, with the reason in the coverage matrix.
 - Defects are written down in the [bug report format](bug-report-format.md), and [known defects](#known-defects) have their own rules.
