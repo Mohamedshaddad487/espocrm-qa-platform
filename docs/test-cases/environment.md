@@ -67,7 +67,7 @@ ENV-02.2 shows that these jobs can be run, not what they do. Their effect belong
 
 | | |
 |---|---|
-| Requirement | Tests that change a system-wide setting run one at a time, after all parallel tests, and restore what they changed |
+| Requirement | Tests that change a system-wide setting run one at a time, never next to a parallel test on the same instance, and restore what they changed |
 | Design technique | Boundary values and equivalence classes on "records per page"; roles; error guessing for the failed test |
 | Type | Automated, UI and API, in the `settings` project |
 | Status | Runs in CI |
@@ -84,7 +84,7 @@ ENV-02.2 shows that these jobs can be run, not what they do. Their effect belong
 
 The deliberately failing test of ENV-04.4 is marked with `test.fail()`, so it counts as passed only when it fails at its last check. The list reporter prints an `x` for it.
 
-The order of the projects and the limit of one worker come from `playwright.config.ts`. No test case checks them, because a test cannot see the other tests of its own run.
+The order of the projects and the limit of one worker come from `playwright.config.ts`. In CI, the project has [an instance of its own](../test-plan.md#jobs-in-ci) instead. No test case checks them, because a test cannot see the other tests of its own run.
 
 ## ENV-05: Shared builders for extra roles, users and records
 

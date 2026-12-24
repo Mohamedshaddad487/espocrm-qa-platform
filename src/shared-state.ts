@@ -12,6 +12,8 @@ export interface SharedState {
   teamAId: string;
   teamBId: string;
   apiKey: string;
+  /** One role for all Users of `createMailUser`. The Users themselves are not shared. */
+  mailUserRoleId: string;
   users: Record<SharedUserKey, TestUser>;
   /** The system-wide settings at the start of the run. Every settings test ends with these values. */
   settings: Settings;

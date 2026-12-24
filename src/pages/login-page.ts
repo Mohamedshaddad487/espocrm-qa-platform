@@ -7,6 +7,8 @@ export class LoginPage {
   readonly userNameRequiredMessage: Locator;
   /** Instead of the login page, when the session has ended and the open form has unsaved input. */
   readonly loggedOutMessage: Locator;
+  /** Only while recovery is on and EspoCRM can send mail. It opens the `RecoveryDialog`. */
+  readonly forgotPasswordLink: Locator;
   /** In the top bar of every page, but only for a logged-in User. */
   readonly userMenu: Locator;
   /** What `userMenu` opens. Closed menus do not match. */
@@ -17,6 +19,7 @@ export class LoginPage {
     this.wrongCredentialsMessage = page.getByText('Wrong username/password');
     this.userNameRequiredMessage = page.getByText('Username can not be empty', { exact: true });
     this.loggedOutMessage = page.getByText('Logged out. The session is inactive.');
+    this.forgotPasswordLink = page.getByText('Forgot Password?', { exact: true });
     this.userMenu = page.getByTitle('Menu', { exact: true });
     this.openedUserMenu = page.getByRole('menu');
   }
