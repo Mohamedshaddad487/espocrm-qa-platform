@@ -9,7 +9,7 @@ How API Users and tokens authenticate, and what the administrator can do about w
 - **Refusals:** each one has a control: the same request works for another User, with the right data or without the restriction. A refused request must leave the key, the session or the record as it was. Where a request only asks to be let in, nothing could change.
 - **API Users:** EspoCRM writes its configuration when one is created. So all tests with a new API User are in the `settings` project, where no other test runs at the same time.
 - **Secrets:** keys, signatures, tokens and cookies are never in a test title, a message or an address, because the log is public.
-- **Sources:** the EspoCRM docs do not give status codes. Those were observed on 10.1.8.
+- **Sources:** the source of a case is about its rule. The status codes were observed on 10.1.8.
 
 ## AUTH-23: API key
 
