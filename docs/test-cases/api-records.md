@@ -5,7 +5,7 @@ Creating, changing and linking records through the REST API, the answers to refu
 **Rules for all cases:**
 
 - **Data:** every test creates its own records and its own Users. Each role in [`api-roles.ts`](../../tests/api/api-roles.ts) is created once per run and given to these Users. Lists and totals are narrowed to the test's own names or Users.
-- **Who acts:** requests under test are sent as a regular or portal User. The API User prepares records and reads the result. The administrator only locks a record, reads attachments and sends the control of a 403.
+- **Who acts:** requests under test are sent as a regular or portal User. The API User prepares records and reads the result. The administrator only locks a record, reads documents and attachments, and sends the control of some refusals.
 - **Controls:** every refusal has a control that shows that the same request works otherwise, and a check that nothing changed or was saved.
 
 ## API-01: Create, read, update and delete
@@ -22,10 +22,10 @@ Creating, changing and linking records through the REST API, the answers to refu
 | API-01.1 | Happy path | Create an account with several fields and read it | 200 both times. The record holds the sent values and the User as its creator. | [CRUD operations](https://docs.espocrm.com/development/api/crud/); status observed |
 | API-01.2 | Happy path | Send one field with PUT, then one field as `null` | Only that field differs from before, apart from the time and number of the change. `null` empties the field. | [CRUD operations](https://docs.espocrm.com/development/api/crud/) |
 | API-01.3 | Happy path | The same with PATCH | As for PUT | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Core/Controllers/Record.php); observed |
-| API-01.4 | Happy path, negative | Delete a record. Then read it, update it and delete it again. | The delete answers `true`. Then 404 each time, also for the API User. | [CRUD operations](https://docs.espocrm.com/development/api/crud/); 404 observed |
+| API-01.4 | Happy path, negative | Read and update a record, then delete it. Then read it, update it and delete it again. | The delete answers `true`. Then 404 each time, also for the API User. | [CRUD operations](https://docs.espocrm.com/development/api/crud/); 404 observed |
 | API-01.5 | Negative, roles | Five Users: without create, read, edit or delete, and with all. Each denied User sends the request that their role lacks. | 403 each time, and nothing is created, changed or deleted. The User with all rights can send the same requests. | [Roles](https://docs.espocrm.com/administration/roles-management/) |
 | API-01.6 | Boundary | Send PUT and PATCH with no field | 200, and no field changes | Observed on 10.1.8 |
-| API-01.7 | Roles | A portal User creates a case, updates it and reads it. Then they delete it, and read and update a case of someone else. | The first three work. The others answer 403 and change nothing. | [Portal](https://docs.espocrm.com/administration/portal/) |
+| API-01.7 | Roles | A portal User creates a case, updates it and reads it. Then they delete it, and read and update a case of someone else. | The first three work. The others answer 403 and change nothing. The API User can send them. | [Portal](https://docs.espocrm.com/administration/portal/) |
 
 **Boundaries:** the smallest update is one without fields (API-01.6). Lengths and ranges of single fields belong to the rows of their entity types.
 
@@ -42,7 +42,7 @@ Creating, changing and linking records through the REST API, the answers to refu
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| API-02.1 | Negative | Create an account and send `id`, `createdAt`, `createdById`, `modifiedAt`, `modifiedById` and `versionNumber` | 200. EspoCRM sets its own values. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Core/Record/Service.php); observed |
+| API-02.1 | Negative | Create an account and send `id`, `createdAt`, `createdById`, `modifiedAt`, `modifiedById` and `versionNumber` | 200. EspoCRM sets its own values, and the new record has no modifier. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Core/Record/Service.php); observed |
 | API-02.2 | Negative | Send the same fields in an update, together with a description | The description is saved, the other values are not | As API-02.1 |
 | API-02.3 | Negative | Create and update with a field that does not exist | 200, the field is not in the record, the known field is saved | Observed on 10.1.8 |
 | API-02.4 | Negative, roles | A role may read the website but not change it, and may not see the SIC code. Update both and the description. | Only the description changes. A User without the restriction changes both with the same values. | [Field level security](https://docs.espocrm.com/administration/roles-management/#field-level-security) |
@@ -68,11 +68,11 @@ Creating, changing and linking records through the REST API, the answers to refu
 | API-03.2 | Happy path | Unlink one contact, the same one again, then the other two | `true`. The list is empty and the contacts still exist. | [Related records](https://docs.espocrm.com/development/api/relationships/) |
 | API-03.3 | Happy path | Link and unlink an opportunity from the side of the account | The opportunity gets the account, then has none | As API-03.2 |
 | API-03.4 | Happy path, boundary | Link contacts to a target list with `massRelate`: a search that finds none, then one that finds two of three | Nothing is linked, then exactly the two | [Related records](https://docs.espocrm.com/development/api/relationships/#link); [links that offer it](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Modules/Crm/Resources/metadata/recordDefs/TargetList.json) |
-| API-03.5 | Roles | A User who reads only their own contacts links by a search that matches another contact too, and then links that contact by ID | Only their own contact is linked. The link by ID answers 403. A User who reads all contacts links both. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Core/Record/Service.php) |
+| API-03.5 | Roles | A User who reads only their own contacts links by a search that matches another contact too, then links that contact by ID, then another contact of their own by ID | The search links only their own contact. The other contact's ID answers 403, their own one is linked. A User who reads all contacts links the rest by the search. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Core/Record/Service.php) |
 | API-03.6 | Negative | `massRelate` on the contacts of an account, which does not offer it | 403 and nothing is linked. The link by ID works. | As API-03.5 |
-| API-03.7 | Negative, boundary | Unknown link name, unknown record, unknown foreign ID, no ID and an empty list of IDs | 404 for the unknown ones, `false` without an ID. The links stay as they are. | Observed on 10.1.8 |
+| API-03.7 | Negative, boundary | Unknown link name, unknown record, unknown foreign ID, no ID and an empty list of IDs | 404 for the unknown ones, `false` without an ID. The links stay as they are. The same User then links and unlinks a known ID. | Observed on 10.1.8 |
 | API-03.8 | Negative, roles | A User who may not edit the record, then one who may not edit the other record, links and unlinks | 403 (`noAccessToRecord` or `noAccessToForeignRecord`), links and records unchanged. A User with both rights can. | As API-03.5 |
-| API-03.9 | Negative, roles | `massRelate` without edit access to the target list | 403, nothing linked. A User with edit access links. | As API-03.5 |
+| API-03.9 | Negative, roles | A User who may read all target lists and edit only their own uses `massRelate` on a list of nobody | 403, nothing linked. The same search works on their own list, and a User with edit access links to the other list. | As API-03.5 |
 
 **Boundaries:** none, one and several records (API-03.1, 03.4, 03.7).
 
@@ -139,7 +139,7 @@ Optimistic concurrency control is on by default for accounts, opportunities, cas
 | API-05.3 | Negative | One User reads a record, another changes it, the first one updates it with the version they read. Then with the current version. Once for each type above that a regular User edits. | 409 `modified` with the saved value and the current version number, record unchanged. Then 200. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Core/Record/ConcurrencyControl/OptimisticProcessor.php) |
 | API-05.4 | Boundary | Change a field with the version one below, one above and with a text. Then send the saved value with an old version. | 409 three times. The saved value is accepted, because nothing would be overwritten. | As API-05.3 |
 | API-05.5 | Negative | Update without the header, and update a lead with a wrong version | 200. A lead has no version number. | As API-05.3 |
-| API-05.6 | Roles | A User without edit access updates with a wrong version | 403, not 409, and nothing changes | As API-05.3 |
+| API-05.6 | Roles | A User who may read all accounts and edit only their own updates one of nobody with a wrong version | 403, not 409, and nothing changes. The same version answers 409 on their own account, and for a User who may edit all. | As API-05.3 |
 
 **Boundaries:** API-05.1 and API-05.4.
 
@@ -182,15 +182,15 @@ Optimistic concurrency control is on by default for accounts, opportunities, cas
 | API-07.1 | Happy path | Upload a text file, create a document with it and download it | The same bytes, with the file name and type in the headers. The attachment belongs to the document. | [Attachment](https://docs.espocrm.com/development/api/attachment/) |
 | API-07.2 | Happy path | Copy an attachment with `Attachment/copy/{id}` | A new record with the same file and `sourceId`; the original stays | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Tools/Attachment/AccessChecker.php); observed |
 | API-07.3 | Happy path, boundary | Upload in two parts, and in one part of the whole size. Then send one more part. | `isBeingUploaded` until the declared size is reached, then the whole file. The extra part answers 403. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Tools/Attachment/UploadService.php) |
-| API-07.4 | Roles | Attach a file to a post on an account. Its owner and a User who may not read the account get it. | 200 for the owner, 403 for the other | [Attachment](https://docs.espocrm.com/development/api/attachment/#example-attachment-multiple-field); 403 observed |
-| API-07.5 | Negative, roles | A regular and a portal User who may not read a document ask for its attachment and file. The regular User also tries to copy, rename, delete and reuse it. | 403 each time, nothing changes. The owner downloads and copies it. | [Roles](https://docs.espocrm.com/administration/roles-management/) |
+| API-07.4 | Roles | Attach a file to a post on an account. A User who may read the account but did not upload the file gets it, and one who may not read the account. | 200 for the first, 403 for the second | [Attachment](https://docs.espocrm.com/development/api/attachment/#example-attachment-multiple-field); 403 observed |
+| API-07.5 | Negative, roles | Another User tries to put an upload into a document of their own. After the uploader has done that, this User and a portal User, who may read only their own documents, ask for the attachment and file. The regular User also tries to copy, rename and delete it. | 403 each time, nothing changes and no attachment is created. A User who may read the document but did not upload the file gets both. The uploader can copy, rename and delete. | [Roles](https://docs.espocrm.com/administration/roles-management/) |
 | API-07.6 | Negative, roles | A User sends a part of an upload of someone else | 403, and the owner's upload is not touched | As API-07.3 |
-| API-07.7 | Negative, roles | Upload without access to documents; copy to a type without access | 403, nothing saved. A User with access uploads. | As API-07.2 |
+| API-07.7 | Negative, roles | Upload without access to documents; copy to a type without access | 403, nothing saved. A User with access uploads, and the administrator sends the copy. | As API-07.2 |
 | API-07.8 | Negative | Upload without a name, without field and parent, to a field that takes no file, as an export file, and as an HTML file, a program and an HTML file declared as text | 400 or 403, nothing saved. A text file is accepted. | [Accepted types](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Modules/Crm/Resources/metadata/entityDefs/Document.json); status observed |
 | API-07.9 | Negative | Upload to the avatar: a text file, a PNG declared as JPEG, a text with a PNG name, then a real PNG | 403 three times and nothing saved, then 200 | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Tools/Attachment/Checker.php) |
 | API-07.10 | Boundary | Declare a size of 20 MB for an inline image and of 256 MB for a file, and one byte more | 200 at the limit. 403 past it, nothing saved. | [Default limits](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/defaults/config.php) |
 | API-07.11 | Boundary | Upload an inline image whose content is 20 MB, and one byte more, without a declared size | 200 at the limit. 400 past it, nothing saved. | As API-07.10 |
-| API-07.12 | Negative | Download and copy an unknown attachment; copy without a field or parent type | 404 and 400, no new attachment | Observed on 10.1.8 |
+| API-07.12 | Negative | Download and copy an unknown attachment; copy without a field or parent type | 404 and 400, no new attachment. The same request without the fault works. | Observed on 10.1.8 |
 | API-07.13 | Negative | Send a part that is not a data URL, and a part for an unknown upload | 400 and 404. A correct part then completes the upload. | As API-07.3 |
 
 **Boundaries:** API-07.3, 07.10 and 07.11. The content limit is tested with the inline image limit only: a file of 256 MB would make the run slow.

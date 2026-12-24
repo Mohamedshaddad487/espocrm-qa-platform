@@ -34,6 +34,9 @@ async function download(user: APIRequestContext, id: string): Promise<string> {
   return response.text();
 }
 
+/** The list of the attachments that this User has created, to count them with. */
+const createdBy = (userId: string) => `Attachment?${where('equals', 'createdById', userId).toString()}`;
+
 /** The documented form of a chunk is a data URL as the whole body. */
 const sendChunk = (user: APIRequestContext, id: string, content: string) =>
   user.post(`Attachment/chunk/${id}`, {
@@ -115,6 +118,7 @@ test('API-07.4: a file of a post is downloaded by those who may read the record'
 }) => {
   const { api: owner, user } = await actAs('accountStream');
   const { api: stranger } = await actAs('accountStream');
+  const { api: reader } = await actAs('accountStreamReader');
   const account = await createRecord('Account', { assignedUserId: user.id });
   const data = { name: `${uniqueName('API-07')}.txt`, type: 'text/plain', parentType: 'Note', field: 'attachments' };
 
@@ -125,7 +129,9 @@ test('API-07.4: a file of a post is downloaded by those who may read the record'
     }),
   );
 
-  expect(await download(owner, file.id)).toBe('note');
+  // EspoCRM lets the uploader read a file in any case, so the reader is someone else.
+  await read(reader, `Attachment/${file.id}`);
+  expect(await download(reader, file.id)).toBe('note');
   await expect(await stranger.get(`Attachment/${file.id}`)).toHaveStatus(403);
   await expect(await stranger.get(`Attachment/file/${file.id}`)).toHaveStatus(403);
 });
@@ -138,30 +144,38 @@ test('API-07.5: a User who may not read the document gets neither its file nor a
   uniqueName,
 }) => {
   const { api: owner } = await actAs('ownDocuments');
-  const { api: stranger } = await actAs('ownDocuments');
+  const { api: stranger, user: { id: strangerId } } = await actAs('ownDocuments');
+  const { api: reader } = await actAs('documentReader');
   const portal = await apiAs(await createPortalUser({ Document: { read: 'own' } }));
   const name = uniqueName('API-07');
   const { id } = await upload(owner, name, 'private');
-  await ok(await owner.post('Document', { data: { name, fileId: id, publishDate: '2030-01-15' } }));
-  const before = await read(admin, `Attachment/${id}`);
-  const copy = { field: 'file', relatedType: 'Document' };
-  const ownName = uniqueName('API-07');
+  const document = { data: { name, fileId: id, publishDate: '2030-01-15' } };
+  const documents = `Document?${where('equals', 'name', name).toString()}`;
 
+  // Another User cannot put the upload into a document of their own, as its uploader can.
+  await expect(await stranger.post('Document', document)).toHaveStatus(403);
+  expect(await read(admin, documents)).toMatchObject({ total: 0 });
+  await ok(await owner.post('Document', document));
+
+  const before = await read(admin, `Attachment/${id}`);
+  const copy = { data: { field: 'file', relatedType: 'Document' } };
+  const rename = { data: { name: 'renamed.txt' } };
   for (const user of [stranger, portal]) {
     await expect(await user.get(`Attachment/${id}`)).toHaveStatus(403);
     await expect(await user.get(`Attachment/file/${id}`)).toHaveStatus(403);
   }
-  await expect(await stranger.post(`Attachment/copy/${id}`, { data: copy })).toHaveStatus(403);
-  await expect(await stranger.put(`Attachment/${id}`, { data: { name: 'taken.txt' } })).toHaveStatus(403);
+  await expect(await stranger.post(`Attachment/copy/${id}`, copy)).toHaveStatus(403);
+  await expect(await stranger.put(`Attachment/${id}`, rename)).toHaveStatus(403);
   await expect(await stranger.delete(`Attachment/${id}`)).toHaveStatus(403);
-  // Nor can they get at the file by putting it in a document of their own.
-  const data = { name: ownName, fileId: id, publishDate: '2030-01-15' };
-  await expect(await stranger.post('Document', { data })).toHaveStatus(403);
-
   expect(await read(admin, `Attachment/${id}`)).toEqual(before);
-  expect(await read(admin, `Document?${where('equals', 'name', ownName).toString()}`)).toMatchObject({ total: 0 });
-  expect(await download(owner, id)).toBe('private');
-  await ok(await owner.post(`Attachment/copy/${id}`, { data: copy }));
+  expect(await read(admin, createdBy(strangerId))).toMatchObject({ total: 0 });
+
+  // A User who may read the document reads the file, although someone else uploaded it.
+  await read(reader, `Attachment/${id}`);
+  expect(await download(reader, id)).toBe('private');
+  await ok(await owner.post(`Attachment/copy/${id}`, copy));
+  await ok(await owner.put(`Attachment/${id}`, rename));
+  await ok(await owner.delete(`Attachment/${id}`));
 });
 
 test('API-07.6: a User cannot send a part of an upload of someone else', { tag: '@critical' }, async ({
@@ -184,20 +198,20 @@ test('API-07.7: upload and copy are refused without access to the type of the pa
   admin,
   uniqueName,
 }) => {
-  const { api: user } = await actAs('ownDocuments');
-  const { api: noDocuments } = await actAs('accountOwnReader');
-  const name = uniqueName('API-07');
-  const data = { ...textFile(name), file: dataUrl('text/plain', 'x') };
+  const { api: user, user: { id: userId } } = await actAs('ownDocuments');
+  const { api: noDocuments, user: { id: noDocumentsId } } = await actAs('accountOwnReader');
+  const data = { ...textFile(uniqueName('API-07')), file: dataUrl('text/plain', 'x') };
   const { id } = await upload(user, uniqueName('API-07'), 'x');
-  const emailCopy = { field: 'attachments', parentType: 'Email' };
+  const emailCopy = { data: { field: 'attachments', parentType: 'Email' } };
 
   await expect(await noDocuments.post('Attachment', { data })).toHaveStatus(403);
-  await expect(await user.post(`Attachment/copy/${id}`, { data: emailCopy })).toHaveStatus(403);
+  await expect(await user.post(`Attachment/copy/${id}`, emailCopy)).toHaveStatus(403);
 
-  const named = `Attachment?${where('equals', 'name', `${name}.txt`).toString()}`;
-  expect(await read(admin, named)).toMatchObject({ total: 0 });
+  expect(await read(admin, createdBy(noDocumentsId))).toMatchObject({ total: 0 });
+  // Only the first upload.
+  expect(await read(admin, createdBy(userId))).toMatchObject({ total: 1 });
   await ok(await user.post('Attachment', { data }));
-  expect(await read(admin, named)).toMatchObject({ total: 1 });
+  await ok(await admin.post(`Attachment/copy/${id}`, emailCopy));
 });
 
 /** Uploads that are refused, and what differs in the one that is accepted. */
@@ -216,7 +230,7 @@ for (const { fault, status, change } of refused) {
     const { api: user, user: { id: userId } } = await actAs('ownDocuments');
     const good = { ...textFile(uniqueName('API-07')), file: dataUrl('text/plain', 'x') };
     // A refused upload would be the only attachment that this new User has created.
-    const own = `Attachment?${where('equals', 'createdById', userId).toString()}`;
+    const own = createdBy(userId);
 
     await expect(await user.post('Attachment', { data: { ...good, ...change } })).toHaveStatus(status);
 
@@ -228,7 +242,7 @@ for (const { fault, status, change } of refused) {
 
 test('API-07.9: an image field takes a real image only', async ({ actAs, admin }) => {
   const { api: user, user: { id: userId } } = await actAs('ownUser');
-  const own = `Attachment?${where('equals', 'createdById', userId).toString()}`;
+  const own = createdBy(userId);
   const image = { name: 'a.png', type: 'image/png', role: 'Attachment', relatedType: 'User', field: 'avatar' };
 
   for (const change of [
@@ -252,7 +266,7 @@ const limits = [
 for (const { kind, megabytes, attachment } of limits) {
   test(`API-07.10: the declared size of ${kind} may be ${megabytes} MB and no more`, async ({ actAs, admin }) => {
     const { api: user, user: { id: userId } } = await actAs('allDocumentsAndArticles');
-    const own = `Attachment?${where('equals', 'createdById', userId).toString()}`;
+    const own = createdBy(userId);
     const data = { ...attachment, isBeingUploaded: true };
 
     const response = await user.post('Attachment', { data: { ...data, size: megabytes * MB + 1 } });
@@ -265,7 +279,7 @@ for (const { kind, megabytes, attachment } of limits) {
 
 test('API-07.11: the content of an inline image may be 20 MB and no more', async ({ actAs, admin }) => {
   const { api: user, user: { id: userId } } = await actAs('allDocumentsAndArticles');
-  const own = `Attachment?${where('equals', 'createdById', userId).toString()}`;
+  const own = createdBy(userId);
   // An image with zeros after it, so that it has exactly the wanted size and is still a PNG.
   const image = (size: number) => ({
     ...limits[0]!.attachment,
@@ -279,26 +293,34 @@ test('API-07.11: the content of an inline image may be 20 MB and no more', async
   expect(saved).toMatchObject({ size: 20 * MB });
 });
 
-const missing: { fault: string; status: number; method: 'get' | 'post'; path: string; data?: Record<string, string> }[] = [
-  { fault: 'the file of an unknown attachment', status: 404, method: 'get', path: `Attachment/file/${unknownId}` },
-  { fault: 'a copy of an unknown attachment', status: 404, method: 'post', path: `Attachment/copy/${unknownId}`, data: { field: 'file', relatedType: 'Document' } },
-  { fault: 'a copy without a field', status: 400, method: 'post', path: 'Attachment/copy/ID', data: { relatedType: 'Document' } },
-  { fault: 'a copy without a parent type', status: 400, method: 'post', path: 'Attachment/copy/ID', data: { field: 'file' } },
+interface Request {
+  method: 'get' | 'post';
+  /** `ID` stands for an attachment of the User. */
+  path: string;
+  data?: Record<string, string>;
+}
+
+const fileCopy = { field: 'file', relatedType: 'Document' };
+const copyOfOwn: Request = { method: 'post', path: 'Attachment/copy/ID', data: fileCopy };
+
+/** Each refused request, and the same request without its fault. */
+const missing: (Request & { fault: string; status: number; good: Request })[] = [
+  { fault: 'the file of an unknown attachment', status: 404, method: 'get', path: `Attachment/file/${unknownId}`, good: { method: 'get', path: 'Attachment/file/ID' } },
+  { fault: 'a copy of an unknown attachment', status: 404, method: 'post', path: `Attachment/copy/${unknownId}`, data: fileCopy, good: copyOfOwn },
+  { fault: 'a copy without a field', status: 400, method: 'post', path: 'Attachment/copy/ID', data: { relatedType: 'Document' }, good: copyOfOwn },
+  { fault: 'a copy without a parent type', status: 400, method: 'post', path: 'Attachment/copy/ID', data: { field: 'file' }, good: copyOfOwn },
 ];
 
-for (const { fault, status, method, path, data } of missing) {
-  test(`API-07.12: ${fault} is refused`, async ({ actAs, admin, uniqueName }) => {
+for (const request of missing) {
+  test(`API-07.12: ${request.fault} is refused`, async ({ actAs, admin, uniqueName }) => {
     const { api: user, user: { id: userId } } = await actAs('ownDocuments');
     const { id } = await upload(user, uniqueName('API-07'), 'x');
-    const url = path.replace('ID', id);
+    const send = ({ method, path, data }: Request) => user[method](path.replace('ID', id), { data });
 
-    const response = await user[method](url, { data });
+    await expect(await send(request)).toHaveStatus(request.status);
 
-    await expect(response).toHaveStatus(status);
-    expect(await read(admin, `Attachment?${where('equals', 'createdById', userId).toString()}`)).toMatchObject({
-      total: 1,
-    });
-    expect(await download(user, id)).toBe('x');
+    expect(await read(admin, createdBy(userId))).toMatchObject({ total: 1 });
+    await expect(await send(request.good)).toHaveStatus(200);
   });
 }
 

@@ -139,14 +139,15 @@ for (const request of forbidden) {
 
 const gone = { reason: `Record ${unknownId} does not exist.` };
 
-const notFound: (ErrorCase & { status?: number })[] = [
-  { name: 'reading an unknown record', method: 'get', path: `Account/${unknownId}`, ...gone },
-  { name: 'updating an unknown record', method: 'put', path: `Account/${unknownId}`, data: { description: 'x' }, reason: `Record ${unknownId} not found.` },
-  { name: 'deleting an unknown record', method: 'delete', path: `Account/${unknownId}`, reason: `Record ${unknownId} not found.` },
-  { name: 'an unknown entity type', method: 'get', path: 'NoSuchType', reason: "Controller 'NoSuchType' does not exist." },
-  { name: 'an unknown action', method: 'post', path: 'Account/action/noSuchAction', data: {}, reason: "Action POST 'noSuchAction' does not exist in controller 'Account'." },
-  { name: 'an unknown route', method: 'get', path: 'Account/ID/contacts/more/parts' },
-  { name: 'a method that the route does not have (405)', method: 'delete', path: 'Account', status: 405 },
+/** `good` is the same request without its fault. */
+const notFound: (ErrorCase & { status?: number; good: Partial<ErrorCase> })[] = [
+  { name: 'reading an unknown record', method: 'get', path: `Account/${unknownId}`, ...gone, good: { path: 'Account/ID' } },
+  { name: 'updating an unknown record', method: 'put', path: `Account/${unknownId}`, data: { description: 'x' }, reason: `Record ${unknownId} not found.`, good: { path: 'Account/ID' } },
+  { name: 'deleting an unknown record', method: 'delete', path: `Account/${unknownId}`, reason: `Record ${unknownId} not found.`, good: { path: 'Account/ID' } },
+  { name: 'an unknown entity type', method: 'get', path: 'NoSuchType', reason: "Controller 'NoSuchType' does not exist.", good: { path: 'Account?maxSize=1' } },
+  { name: 'an unknown action', method: 'post', path: 'Account/action/noSuchAction', data: { id: 'ID' }, reason: "Action POST 'noSuchAction' does not exist in controller 'Account'.", good: { path: 'Account/action/getDuplicateAttributes' } },
+  { name: 'an unknown route', method: 'get', path: 'Account/ID/contacts/more/parts', good: { path: 'Account/ID' } },
+  { name: 'a method that the route does not have (405)', method: 'delete', path: 'Account', status: 405, good: { method: 'get' } },
 ];
 
 for (const request of notFound) {
@@ -160,9 +161,7 @@ for (const request of notFound) {
     await expectError(await send(user, request, id, ''), status, request, id);
 
     expect(await read(api, `Account/${id}`)).toEqual(before);
-    // The same User finds the record and the type that do exist.
-    await ok(await user.get(`Account/${id}`));
-    await ok(await user.get('Account?maxSize=1'));
+    await ok(await send(user, { ...request, ...request.good }, id, ''));
   });
 }
 

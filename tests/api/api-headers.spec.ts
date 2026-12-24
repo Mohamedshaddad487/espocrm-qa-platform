@@ -126,21 +126,26 @@ test('API-05.5: without the header, or for a type without the control, an update
   expect(saved).not.toHaveProperty('versionNumber');
 });
 
-test('API-05.6: a User without edit access is refused before the version is compared', { tag: '@critical' }, async ({
+test('API-05.6: a User who may not edit the record is refused before the version is compared', { tag: '@critical' }, async ({
   actAs,
   api,
   createRecord,
 }) => {
-  const { api: reader } = await actAs('accountReadOnly');
-  const { api: user } = await actAs('accountEditor');
+  const { api: user, user: { id: userId } } = await actAs('accountEditsOwn');
+  const { api: allowed } = await actAs('accountEditor');
+  // The User may edit accounts, but only their own, and this one belongs to nobody.
   const { id } = await createRecord('Account', { description: 'first' });
+  const own = await createRecord('Account', { assignedUserId: userId });
   const path = `Account/${id}`;
-  const before = await read(api, path);
+  const before = await read(user, path);
   const data = { description: 'second' };
 
-  await expect(await reader.put(path, { data, headers: version(99) })).toHaveStatus(403);
+  await expect(await user.put(path, { data, headers: version(99) })).toHaveStatus(403);
 
-  expect(await read(api, path)).toEqual(before);
-  await expect(await user.put(path, { data, headers: version(99) })).toHaveStatus(409);
+  expect(await read(user, path)).toEqual(before);
+  // The same stale version is compared for a record that the User may edit, and for another User.
+  await expect(await user.put(`Account/${own.id}`, { data, headers: version(99) })).toHaveStatus(409);
+  await expect(await allowed.put(path, { data, headers: version(99) })).toHaveStatus(409);
+  await ok(await allowed.put(path, { data, headers: version(1) }));
+  expect(await read(api, path)).toMatchObject(data);
 });
-

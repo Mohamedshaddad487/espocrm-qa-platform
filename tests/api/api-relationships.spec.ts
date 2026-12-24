@@ -101,16 +101,19 @@ test('API-03.5: link by search takes only the records that the User may read', {
   const lastName = uniqueName('API-03');
   const own = await createRecord('Contact', { firstName: 'Own', lastName, assignedUserId: userId });
   const other = await createRecord('Contact', { firstName: 'Other', lastName });
+  const another = await createRecord('Contact', { assignedUserId: userId });
   const path = `TargetList/${list.id}/contacts`;
 
   await change(user, 'post', path, byLastName(lastName));
   expect(await linkedIds(api, path)).toEqual([own.id]);
   await expect(await user.post(path, { data: { id: other.id } })).toHaveStatus(403);
   expect(await linkedIds(api, path)).toEqual([own.id]);
+  // A link by ID works for a contact of the User's own.
+  await change(user, 'post', path, { id: another.id });
 
   // The same search finds both for a User who may read both.
   await change(reader, 'post', path, byLastName(lastName));
-  expect(await linkedIds(api, path)).toEqual([own.id, other.id].sort());
+  expect(await linkedIds(api, path)).toEqual([own.id, another.id, other.id].sort());
 });
 
 test('API-03.6: link by search is refused for a link that does not offer it', async ({
@@ -153,6 +156,7 @@ test('API-03.7: an unknown link, record or foreign record is refused', async ({ 
   expect(await linkedIds(user, path)).toEqual([linked.id]);
   await change(user, 'post', path, data);
   expect(await linkedIds(user, path)).toEqual([contact.id, linked.id].sort());
+  await change(user, 'delete', path, data);
 });
 
 const oneSideOnly = [
@@ -189,15 +193,17 @@ for (const { side, role, label } of oneSideOnly) {
   });
 }
 
-test('API-03.9: link by search is refused to a User who may not edit the list', { tag: '@critical' }, async ({
+test('API-03.9: link by search is refused on a list that the User may not edit', { tag: '@critical' }, async ({
   actAs,
   api,
   createRecord,
   uniqueName,
 }) => {
-  const { api: user } = await actAs('noListEdit');
+  const { api: user, user: { id: userId } } = await actAs('ownListEditor');
   const { api: allowed } = await actAs('listLinker');
+  // The User may edit lists, but only their own, and this one belongs to nobody.
   const list = await createRecord('TargetList');
+  const ownList = await createRecord('TargetList', { assignedUserId: userId });
   const lastName = uniqueName('API-03');
   const contact = await createRecord('Contact', { lastName });
   const path = `TargetList/${list.id}/contacts`;
@@ -205,6 +211,7 @@ test('API-03.9: link by search is refused to a User who may not edit the list', 
   await expect(await user.post(path, { data: byLastName(lastName) })).toHaveStatus(403);
   expect(await linkedIds(api, path)).toEqual([]);
 
+  await change(user, 'post', `TargetList/${ownList.id}/contacts`, byLastName(lastName));
   await change(allowed, 'post', path, byLastName(lastName));
   expect(await linkedIds(api, path)).toEqual([contact.id]);
 });

@@ -25,6 +25,7 @@ export const apiRoles = {
   accountNoDelete: role({ Account: { ...full, delete: 'no' } }),
   accountEditor: role({ Account: editor }),
   accountReadOnly: role({ Account: readOnly }),
+  accountEditsOwn: role({ Account: { read: 'all', edit: 'own' } }),
   accountCreatorOwn: role({ Account: { create: 'yes', read: 'own' } }),
   accountReader: role({ Account: all }),
   accountOwnReader: role({ Account: own }),
@@ -41,7 +42,7 @@ export const apiRoles = {
   listLinker: role({ TargetList: editor, Contact: change }),
   listReader: role({ TargetList: change, Contact: all }),
   ownListLinker: role({ TargetList: { create: 'yes', read: 'own', edit: 'own' }, Contact: own }),
-  noListEdit: role({ TargetList: readOnly, Contact: change }),
+  ownListEditor: role({ TargetList: { read: 'all', edit: 'own' }, Contact: change }),
   opportunityAndAccountEditor: role({ Opportunity: editor, Account: editor }),
   accountReadContactCreate: role({ Account: readOnly, Contact: { create: 'yes', read: 'all' } }),
   leadAndAccountEditor: role({ Account: editor, Lead: editor }),
@@ -57,6 +58,8 @@ export const apiRoles = {
   ownDocuments: role({ Document: { create: 'yes', read: 'own', edit: 'own' } }),
   allDocumentsAndArticles: role({ Document: editor, KnowledgeBaseArticle: editor }),
   accountStream: role({ Account: { read: 'own', edit: 'own', stream: 'own' } }),
+  accountStreamReader: role({ Account: { read: 'all', stream: 'all' } }),
+  documentReader: role({ Document: all }),
   ownUser: role({ User: { read: 'own', edit: 'own' } }),
 } satisfies Record<string, RoleDefinition>;
 

@@ -50,7 +50,9 @@ test('API-01.4: a deleted record is gone for reading, updating and deleting', as
   const { api: user, user: { id: userId } } = await actAs('accountOwnRecords');
   const data = { name: uniqueName('API-01'), assignedUserId: userId };
   const { id } = await ok(await user.post('Account', { data }));
+  // The read and the update work while the record exists.
   await read(user, `Account/${id}`);
+  await ok(await user.put(`Account/${id}`, { data: { description: 'early' } }));
 
   expect(await ok<boolean>(await user.delete(`Account/${id}`))).toBe(true);
 
@@ -93,6 +95,7 @@ test('API-01.5: each action is refused to a User whose role lacks it', { tag: '@
   await ok(await allowed.api.post('Account', create));
   await ok(await allowed.api.get(path));
   await ok(await allowed.api.put(path, edit));
+  await ok(await allowed.api.patch(path, edit));
   expect(await read(api, named)).toMatchObject({ total: 1 });
   expect(await read(api, path)).toMatchObject(edit.data);
   await ok(await allowed.api.delete(path));
@@ -132,6 +135,7 @@ test('API-01.7: a portal User creates, reads and updates their own case, and no 
 
   expect(await read(api, `Case/${id}`)).toEqual(before);
   expect(await read(api, `Case/${other.id}`)).toEqual(otherBefore);
-  // The API User shows that the refused delete works for someone who is allowed.
+  // The API User shows that the refused requests work for someone who is allowed.
+  await ok(await api.put(`Case/${other.id}`, { data: { description: 'x' } }));
   await ok(await api.delete(`Case/${id}`));
 });

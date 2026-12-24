@@ -18,7 +18,8 @@ test('API-02.1: values for read-only fields are ignored on create', async ({ act
   const { id } = await ok(await user.post('Account', { data: { name, ...forged } }));
 
   const saved = await read(user, `Account/${id}`);
-  expect(saved).toMatchObject({ name, createdById: userId, versionNumber: 1 });
+  // A new record has no modifier yet.
+  expect(saved).toMatchObject({ name, createdById: userId, modifiedById: null, versionNumber: 1 });
   expect(saved.id).not.toBe(forged.id);
   expect(saved.createdAt).not.toBe(forged.createdAt);
   expect(saved.modifiedAt).not.toBe(forged.modifiedAt);
