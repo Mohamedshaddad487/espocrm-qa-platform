@@ -60,21 +60,35 @@ for (const type of ['regular', 'portal'] as const) {
     await expect(await other.first.get('App/user')).toHaveStatus(200);
     expect(await logInStatus(user.userName, env.userPassword, user.portalId)).toBe(200);
   });
+}
 
-  test(`AUTH-11.2: a ${type} User cannot end the sessions of another User`, async ({ admin, twoSessions }) => {
-    const { user, first, second } = await twoSessions('regular');
-    const other = await twoSessions(type);
-    const path = `User/${user.id}/revokeAllAuthenticationTokens`;
+test('AUTH-11.2: other Users cannot end the sessions of a User', async ({
+  admin,
+  apiAs,
+  createPortalUser,
+  createRole,
+  createUser,
+  twoSessions,
+}) => {
+  const { user, first, second } = await twoSessions('regular');
+  // This role can read the User, so that a refusal is about the sessions and not about the record.
+  const role = await createRole({ data: { User: { read: 'all', edit: 'no' } } });
+  const reader = await apiAs(await createUser({ rolesIds: [role.id] }));
+  const portalUser = await apiAs(await createPortalUser({}));
+  await expect(await reader.get(`User/${user.id}`)).toHaveStatus(200);
+  await expect(await portalUser.get('App/user')).toHaveStatus(200);
 
-    await expect(await other.first.post(path)).toHaveStatus(403);
+  const path = `User/${user.id}/revokeAllAuthenticationTokens`;
+  for (const other of [reader, portalUser]) {
+    await expect(await other.post(path)).toHaveStatus(403);
     await expect(await first.get('App/user')).toHaveStatus(200);
     await expect(await second.get('App/user')).toHaveStatus(200);
+  }
 
-    // The same request works for the administrator.
-    await expect(await admin.post(path)).toHaveStatus(200);
-    await expect(await first.get('App/user')).toHaveStatus(401);
-  });
-}
+  // The same request works for the administrator.
+  await expect(await admin.post(path)).toHaveStatus(200);
+  await expect(await first.get('App/user')).toHaveStatus(401);
+});
 
 test('AUTH-11.3: a User can end all of their own sessions', async ({ twoSessions }) => {
   const { user, first, second } = await twoSessions('regular');

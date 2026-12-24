@@ -31,8 +31,11 @@ export class LoginPage {
     await this.loginButton.click();
   }
 
+  /** Returns when EspoCRM has answered: the page shows the login form before the session has ended. */
   async logOut(): Promise<void> {
     await this.userMenu.click();
+    const answer = this.page.waitForResponse('**/App/destroyAuthToken');
     await this.openedUserMenu.getByText('Log Out', { exact: true }).click();
+    await answer;
   }
 }

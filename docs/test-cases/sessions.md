@@ -147,7 +147,7 @@ A session is what EspoCRM calls an auth token: every login creates one. Logging 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | AUTH-11.1 | Happy path | Open two API sessions of a regular User, then of a portal User. As the administrator, send `POST User/{id}/revokeAllAuthenticationTokens`. | Both sessions have ended. The session of another User is alive, and the User can log in again. | [Source at 10.1.8](https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Tools/UserSecurity/Api/PostRevokeAllAuthenticationTokens.php); status observed |
-| AUTH-11.2 | Roles, negative | Send the request for a User as another regular User, then as a portal User. Control: send it as the administrator. | 403, and both sessions of the User are alive. For the administrator 200, and the session has ended. | Same source; status observed |
+| AUTH-11.2 | Roles, negative | Send the request for a User as another regular User, whose role can read that User, then as a portal User. Control: send it as the administrator. | 403, and both sessions of the User are alive. For the administrator 200, and the session has ended. | Same source; status observed |
 | AUTH-11.3 | Roles | As a regular User, send the request for oneself | 200, and both sessions have ended | Same source; status observed |
 | AUTH-11.4 | Happy path | Log in as one User in two browsers. As the administrator, open the page of the User and select **Security**, **Revoke all authentication tokens** and **Yes**. Load the pages again. | Both browsers show the login form. The browser of another User is still logged in. | Observed on 10.1.8 |
 
