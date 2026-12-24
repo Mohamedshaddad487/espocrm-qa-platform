@@ -13,7 +13,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 | Opportunities | The first stage, the probability of each stage, closing and reopening, and the limits of the probability |
 | Test environment | The mail server, background jobs, the readiness check, restoring system-wide settings, the test data builders and the check of the coverage matrix |
 
-Every test case is automated and runs in CI. A feature that is not automated is excluded, with a reason. All other features are planned. The [coverage matrix](docs/coverage-matrix.md#all-rows) lists every feature with its ticket, test cases and state.
+Every test case is automated and runs in CI. All other features are planned. Each of them will be automated, or excluded with a reason. The [coverage matrix](docs/coverage-matrix.md#all-rows) lists every feature with its ticket, test cases and state.
 
 - [Test plan](docs/test-plan.md): scope, approach, environment and risks
 - Test cases: [login and permissions](docs/test-cases/login-and-permissions.md), [leads](docs/test-cases/leads.md), [lead conversion](docs/test-cases/lead-conversion.md), [opportunities](docs/test-cases/opportunities.md), [test environment](docs/test-cases/environment.md)
@@ -44,7 +44,7 @@ npm test
 | `npm run typecheck` and `npm run lint` | Static checks, also run in CI |
 | `docker compose --profile "*" down --volumes` | Remove the instance, the mail server and all data |
 
-If a run is killed while a settings test is running, run `npm run app:reset` before the next one. The changed setting could still be there, and the next run would take it for the normal value.
+If a run is killed while a settings test is running, run `npm run app:reset` before the next one. The changed setting could still be there and affect every test.
 
 **With or without the mail server:** `npm run app:reset` starts EspoCRM, its database and a test mail server, and `npm test` runs every test, as in CI. To work with the application and the database only, put `ESPOCRM_MAIL=off` in `.env` and run `npm run app:reset`. `npm test` then leaves out the tests tagged `@mail` and runs all others. CI does not check this mode. A plain `docker compose up` also starts these two containers only.
 
@@ -71,7 +71,7 @@ Run `npm run app:reset` after you change one of them.
 
 | Path | Content |
 |---|---|
-| `compose.yaml` | EspoCRM, MariaDB and the test mail server, used locally and in CI |
+| `compose.yaml` | EspoCRM, MariaDB, the test mail server and the extra containers that some tests start, used locally and in CI |
 | `tests/setup` | Creates the shared teams, roles, Users and login sessions, once per run |
 | `tests/api`, `tests/ui`, `tests/hybrid` | Tests by layer |
 | `tests/settings` | Tests that change a system-wide setting. They run last and one at a time. Tests that run a background job for all records are here too. |

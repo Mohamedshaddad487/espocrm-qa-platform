@@ -155,4 +155,4 @@ Step 4 expects 404 and not 403. EspoCRM answers 403 for a lead that exists but i
 
 The block ends when the first failure is older than the period, because only 10 failures are left then. Refused logins during the block do not make it longer.
 
-**Not covered:** what the login form shows during the block, and the separate limit for one user name, which is off by default.
+**Not covered:** what the login form shows during the block, because the browser has the same address as all other tests. Also not covered is the separate limit for one user name, which is off by default.

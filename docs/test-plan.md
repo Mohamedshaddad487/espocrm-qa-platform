@@ -55,7 +55,7 @@ Teams, roles and Users are not system-wide settings. The shared ones are created
 
 **If a parallel test fails**, Playwright does not start the settings tests. The run is red and lists them as "did not run", so this never looks like a pass. They are left out on purpose: the run has to be repeated anyway. A test that passes on retry does not stop them.
 
-**If a run is killed**, nothing can restore the setting. Run `npm run app:reset` before the next run. CI always starts from a new instance.
+**If a run is killed**, nothing can restore the setting. Run `npm run app:reset` before the next run. Nothing reports a limit of failed logins that is still low, but it could block the address of all tests. CI always starts from a new instance.
 
 ## Tests that run a background job
 

@@ -109,6 +109,7 @@ test('M1: more than 10 failed logins block the IP address for 60 seconds', async
     answers.add(status);
     expect(status).toBe(200);
   }).toPass({ timeout: (periodSeconds + 15) * 1000, intervals: [1000] });
-  expect(Date.now() - firstFailure).toBeGreaterThanOrEqual(periodSeconds * 1000);
+  // One second less, because EspoCRM measures the period with the clock of its container.
+  expect(Date.now() - firstFailure).toBeGreaterThanOrEqual((periodSeconds - 1) * 1000);
   expect([...answers]).toEqual([403, 200]);
 });
