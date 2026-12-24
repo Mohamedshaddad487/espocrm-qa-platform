@@ -12,7 +12,7 @@ The [traceability matrix](traceability-matrix.md) is the view from the other sid
 | `Automated` | Every test case of the row has an automated test, which runs in CI | Yes |
 | `Excluded: reason` | Left out on purpose, for the reason given | Yes |
 
-"Final" means that the ticket can close. A feature is automated, or excluded with a reason. The check below also accepts the states `Manual, not executed` and `Manual, executed`, but this project does not use them.
+"Final" means that the ticket can close. A feature is automated, or excluded with a reason. There are no other states.
 
 ## How to update your rows
 
