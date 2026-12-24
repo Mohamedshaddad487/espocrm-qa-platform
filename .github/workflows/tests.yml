@@ -170,10 +170,12 @@ jobs:
       - name: Show container logs
         if: failure()
         # GitHub does not know to mask the root password that MariaDB generates, and the mail server
-        # prints the password of each mailbox that a first message creates.
+        # prints the password of each mailbox that a first message creates. The log of the web server
+        # has the links to change a password, with their IDs.
         run: |
           docker compose --profile mail logs --no-color --tail 200 |
-            sed -e 's/\(GENERATED ROOT PASSWORD: \).*/\1***/' -e 's/\( with password \)[^ ]*/\1***/'
+            sed -e 's/\(GENERATED ROOT PASSWORD: \).*/\1***/' -e 's/\( with password \)[^ ]*/\1***/' \
+                -e 's/\(entryPoint=changePassword&id=\)[^ "&]*/\1***/g'
 
       # The HTML report embeds the traces and screenshots of failed tests. Never add .env or .auth/.
       # Traces can contain passwords and tokens. That is accepted only because the passwords are
