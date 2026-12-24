@@ -1,10 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
-import type { RoleDefinition } from '../../src/roles';
 import { expect } from '../../src/fixtures';
 import { linkedIds, ok, read, test } from './rest-support';
 
-const editAll = { read: 'all', edit: 'all' } as const;
-const linker: RoleDefinition = { data: { Account: editAll, Contact: editAll, Opportunity: editAll } };
 const unknownId = 'aaaaaaaaaaaaaaaaa';
 
 /** Links or unlinks, and expects the plain answer `true`. */
@@ -13,7 +10,7 @@ async function change(user: APIRequestContext, method: 'post' | 'delete', path: 
 }
 
 test('API-03.1: link one record, then several by their IDs', async ({ actAs, createRecord }) => {
-  const { api: user } = await actAs(linker);
+  const { api: user } = await actAs('linker');
   const account = await createRecord('Account');
   const [a, b, c] = [await createRecord('Contact'), await createRecord('Contact'), await createRecord('Contact')];
   const path = `Account/${account.id}/contacts`;
@@ -30,7 +27,7 @@ test('API-03.1: link one record, then several by their IDs', async ({ actAs, cre
 });
 
 test('API-03.2: unlink one record, then several by their IDs', async ({ actAs, api, createRecord }) => {
-  const { api: user } = await actAs(linker);
+  const { api: user } = await actAs('linker');
   const account = await createRecord('Account');
   const [a, b, c] = [await createRecord('Contact'), await createRecord('Contact'), await createRecord('Contact')];
   const path = `Account/${account.id}/contacts`;
@@ -51,7 +48,7 @@ test('API-03.3: linking and unlinking an opportunity sets and empties its accoun
   actAs,
   createRecord,
 }) => {
-  const { api: user } = await actAs(linker);
+  const { api: user } = await actAs('linker');
   const account = await createRecord('Account');
   const opportunity = await createRecord('Opportunity');
 
@@ -73,7 +70,7 @@ test('API-03.4: link by search links the records that match, and no others', asy
   createRecord,
   uniqueName,
 }) => {
-  const { api: user } = await actAs({ data: { TargetList: { create: 'yes', ...editAll }, Contact: editAll } });
+  const { api: user } = await actAs('listLinker');
   const list = await createRecord('TargetList');
   const lastName = uniqueName('API-03');
   // Two first names, so that EspoCRM does not take the second contact for a duplicate.
@@ -98,10 +95,8 @@ test('API-03.5: link by search takes only the records that the User may read', {
   createRecord,
   uniqueName,
 }) => {
-  const { api: user, user: { id: userId } } = await actAs({
-    data: { TargetList: { create: 'yes', read: 'own', edit: 'own' }, Contact: { read: 'own' } },
-  });
-  const { api: reader } = await actAs({ data: { TargetList: editAll, Contact: { read: 'all' } } });
+  const { api: user, user: { id: userId } } = await actAs('ownListLinker');
+  const { api: reader } = await actAs('listReader');
   const list = await createRecord('TargetList', { assignedUserId: userId });
   const lastName = uniqueName('API-03');
   const own = await createRecord('Contact', { firstName: 'Own', lastName, assignedUserId: userId });
@@ -123,7 +118,7 @@ test('API-03.6: link by search is refused for a link that does not offer it', as
   createRecord,
   uniqueName,
 }) => {
-  const { api: user } = await actAs(linker);
+  const { api: user } = await actAs('linker');
   const account = await createRecord('Account');
   const lastName = uniqueName('API-03');
   const contact = await createRecord('Contact', { lastName });
@@ -137,7 +132,7 @@ test('API-03.6: link by search is refused for a link that does not offer it', as
 });
 
 test('API-03.7: an unknown link, record or foreign record is refused', async ({ actAs, createRecord }) => {
-  const { api: user } = await actAs(linker);
+  const { api: user } = await actAs('linker');
   const account = await createRecord('Account');
   const contact = await createRecord('Contact');
   const linked = await createRecord('Contact');
@@ -161,18 +156,18 @@ test('API-03.7: an unknown link, record or foreign record is refused', async ({ 
 });
 
 const oneSideOnly = [
-  { side: 'the record', data: { Account: { read: 'all', edit: 'no' }, Contact: editAll }, label: 'noAccessToRecord' },
-  { side: 'the other record', data: { Account: editAll, Contact: { read: 'all', edit: 'no' } }, label: 'noAccessToForeignRecord' },
+  { side: 'the record', role: 'noAccountEdit', label: 'noAccessToRecord' },
+  { side: 'the other record', role: 'noContactEdit', label: 'noAccessToForeignRecord' },
 ] as const;
 
-for (const { side, data, label } of oneSideOnly) {
+for (const { side, role, label } of oneSideOnly) {
   test(`API-03.8: link and unlink are refused to a User who may not edit ${side}`, { tag: '@critical' }, async ({
     actAs,
     api,
     createRecord,
   }) => {
-    const { api: user } = await actAs({ data });
-    const { api: allowed } = await actAs(linker);
+    const { api: user } = await actAs(role);
+    const { api: allowed } = await actAs('linker');
     const account = await createRecord('Account');
     const linked = await createRecord('Contact');
     const other = await createRecord('Contact');
@@ -200,8 +195,8 @@ test('API-03.9: link by search is refused to a User who may not edit the list', 
   createRecord,
   uniqueName,
 }) => {
-  const { api: user } = await actAs({ data: { TargetList: { read: 'all', edit: 'no' }, Contact: editAll } });
-  const { api: allowed } = await actAs({ data: { TargetList: editAll, Contact: editAll } });
+  const { api: user } = await actAs('noListEdit');
+  const { api: allowed } = await actAs('listLinker');
   const list = await createRecord('TargetList');
   const lastName = uniqueName('API-03');
   const contact = await createRecord('Contact', { lastName });

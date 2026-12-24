@@ -3,10 +3,8 @@ import { ok, read, stableFields, test, where } from './rest-support';
 
 // Writes are sent as regular or portal Users. The `api` client only prepares and reads.
 
-const ownRecords = { create: 'yes', read: 'own', edit: 'own', delete: 'own' } as const;
-
 test('API-01.1: create an account and read it back', { tag: '@smoke' }, async ({ actAs, uniqueName }) => {
-  const { api: user, user: { id: userId } } = await actAs({ data: { Account: ownRecords } });
+  const { api: user, user: { id: userId } } = await actAs('accountOwnRecords');
   const data = { name: uniqueName('API-01'), website: 'http://a.example.com', description: 'first', assignedUserId: userId };
 
   const { id } = await ok(await user.post('Account', { data }));
@@ -21,7 +19,7 @@ const updates = [
 
 for (const { id: title, method } of updates) {
   test(`${title} changes only the fields that are sent`, async ({ actAs, uniqueName }) => {
-    const { api: user, user: { id: userId } } = await actAs({ data: { Account: ownRecords } });
+    const { api: user, user: { id: userId } } = await actAs('accountOwnRecords');
     const { id } = await ok(
       await user.post('Account', {
         data: {
@@ -49,7 +47,7 @@ for (const { id: title, method } of updates) {
 }
 
 test('API-01.4: a deleted record is gone for reading, updating and deleting', async ({ actAs, api, uniqueName }) => {
-  const { api: user, user: { id: userId } } = await actAs({ data: { Account: ownRecords } });
+  const { api: user, user: { id: userId } } = await actAs('accountOwnRecords');
   const data = { name: uniqueName('API-01'), assignedUserId: userId };
   const { id } = await ok(await user.post('Account', { data }));
   await read(user, `Account/${id}`);
@@ -68,18 +66,16 @@ test('API-01.5: each action is refused to a User whose role lacks it', { tag: '@
   createRecord,
   uniqueName,
 }) => {
-  const all = { create: 'yes', read: 'all', edit: 'all', delete: 'all' } as const;
   const record = await createRecord('Account', { description: 'first' });
   const path = `Account/${record.id}`;
   const before = await read(api, path);
   const newName = uniqueName('API-01');
 
-  const without = (lacking: object) => actAs({ data: { Account: { ...all, ...lacking } } });
-  const noCreate = await without({ create: 'no' });
-  const noRead = await without({ read: 'no' });
-  const noEdit = await without({ edit: 'no' });
-  const noDelete = await without({ delete: 'no' });
-  const allowed = await without({});
+  const noCreate = await actAs('accountNoCreate');
+  const noRead = await actAs('accountNoRead');
+  const noEdit = await actAs('accountNoEdit');
+  const noDelete = await actAs('accountNoDelete');
+  const allowed = await actAs('accountFull');
   const create = { data: { name: newName } };
   const edit = { data: { description: 'second' } };
 
@@ -103,7 +99,7 @@ test('API-01.5: each action is refused to a User whose role lacks it', { tag: '@
 });
 
 test('API-01.6: an update without any field changes nothing', async ({ actAs, createRecord, api }) => {
-  const { api: user } = await actAs({ data: { Account: { read: 'all', edit: 'all' } } });
+  const { api: user } = await actAs('accountEditor');
   const { id } = await createRecord('Account', { description: 'first' });
   const before = await read(api, `Account/${id}`);
 

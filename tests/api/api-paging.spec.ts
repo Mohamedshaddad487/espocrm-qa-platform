@@ -14,11 +14,11 @@ async function page(client: APIRequestContext, type: string, tag: string, params
 
 /** Five accounts that the User owns, and two of someone else with the same start of the name. */
 async function fiveOfSeven(
-  actAs: (role: { data: Record<string, { read: 'own' }> }) => Promise<Actor>,
+  actAs: (role: 'accountOwnReader') => Promise<Actor>,
   createRecord: (type: string, data: Record<string, unknown>) => Promise<unknown>,
   tag: string,
 ) {
-  const owner = await actAs({ data: { Account: { read: 'own' } } });
+  const owner = await actAs('accountOwnReader');
   for (let number = 0; number < 7; number++) {
     const assignedUserId = number < 5 ? owner.user.id : undefined;
     await createRecord('Account', { name: `${tag} ${number}`, ...(assignedUserId && { assignedUserId }) });
@@ -57,7 +57,7 @@ test('API-06.2: a page past the end, or of size 0, is empty and still has the to
 });
 
 test('API-06.3: maxSize may be 200 and not 201', async ({ actAs, createRecord }) => {
-  const { api: user } = await actAs({ data: { Account: { read: 'all' }, Contact: { read: 'all' } } });
+  const { api: user } = await actAs('accountAndContactReader');
   const { id } = await createRecord('Account');
 
   for (const path of ['Account', `Account/${id}/contacts`]) {
@@ -70,7 +70,7 @@ test('API-06.3: maxSize may be 200 and not 201', async ({ actAs, createRecord })
 });
 
 test('API-06.4: an unknown sort direction is refused', async ({ actAs }) => {
-  const { api: user } = await actAs({ data: { Account: { read: 'all' } } });
+  const { api: user } = await actAs('accountReader');
 
   await expect(await user.get('Account?order=sideways&maxSize=1')).toHaveStatus(400);
   await ok(await user.get('Account?order=desc&maxSize=1'));
@@ -83,7 +83,7 @@ test('API-06.5: the total and the pages hold only what the User may read', { tag
 }) => {
   const tag = uniqueName('API-06');
   const owner = await fiveOfSeven(actAs, createRecord, tag);
-  const { api: reader } = await actAs({ data: { Account: { read: 'all' } } });
+  const { api: reader } = await actAs('accountReader');
 
   expect(await page(owner, 'Account', tag)).toEqual({ total: 5, numbers: '01234' });
   expect(await page(owner, 'Account', tag, { offset: '5' })).toEqual({ total: 5, numbers: '' });
@@ -106,7 +106,7 @@ test('API-06.6: emails are not counted: the total says only whether more follow'
   createRecord,
   uniqueName,
 }) => {
-  const { api: user } = await actAs({ data: { Email: { read: 'all' } } });
+  const { api: user } = await actAs('emailReader');
   const tag = uniqueName('API-06');
   for (let number = 0; number < 3; number++) await createRecord('Email', { name: `${tag} ${number}` });
 
@@ -120,7 +120,7 @@ test('API-06.7: the X-No-Total header leaves the count out in the same way', asy
   createRecord,
   uniqueName,
 }) => {
-  const { api: user } = await actAs({ data: { Account: { read: 'all' } } });
+  const { api: user } = await actAs('accountReader');
   const tag = uniqueName('API-06');
   for (let number = 0; number < 3; number++) await createRecord('Account', { name: `${tag} ${number}` });
   const query = (params: Record<string, string>) => {

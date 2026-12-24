@@ -1,8 +1,6 @@
 import { expect } from '../../src/fixtures';
 import { ok, read, test, where, type Page } from './rest-support';
 
-const editAll = { create: 'yes', read: 'all', edit: 'all' } as const;
-
 /** Values for fields that only EspoCRM sets. */
 const forged = {
   id: 'forged00000000001',
@@ -14,7 +12,7 @@ const forged = {
 };
 
 test('API-02.1: values for read-only fields are ignored on create', async ({ actAs, uniqueName }) => {
-  const { api: user, user: { id: userId } } = await actAs({ data: { Account: editAll } });
+  const { api: user, user: { id: userId } } = await actAs('accountEditor');
   const name = uniqueName('API-02');
 
   const { id } = await ok(await user.post('Account', { data: { name, ...forged } }));
@@ -28,7 +26,7 @@ test('API-02.1: values for read-only fields are ignored on create', async ({ act
 });
 
 test('API-02.2: values for read-only fields are ignored on update', async ({ actAs, createRecord }) => {
-  const { api: user, user: { id: userId } } = await actAs({ data: { Account: editAll } });
+  const { api: user, user: { id: userId } } = await actAs('accountEditor');
   const { id } = await createRecord('Account');
   const before = await read(user, `Account/${id}`);
 
@@ -48,7 +46,7 @@ test('API-02.2: values for read-only fields are ignored on update', async ({ act
 });
 
 test('API-02.3: unknown fields are ignored on create and update', async ({ actAs, uniqueName }) => {
-  const { api: user } = await actAs({ data: { Account: editAll } });
+  const { api: user } = await actAs('accountEditor');
 
   const { id } = await ok(await user.post('Account', { data: { name: uniqueName('API-02'), noSuchField: 'a' } }));
   await ok(await user.put(`Account/${id}`, { data: { noSuchField: 'b', description: 'known' } }));
@@ -58,12 +56,6 @@ test('API-02.3: unknown fields are ignored on create and update', async ({ actAs
   expect(saved).not.toHaveProperty('noSuchField');
 });
 
-/** The role may read the website but not change it, and may not see the SIC code at all. */
-const restricted = {
-  data: { Account: editAll },
-  fieldData: { Account: { website: { read: 'yes', edit: 'no' }, sicCode: { read: 'no', edit: 'no' } } },
-} as const;
-
 const values = { website: 'http://kept.example.com', sicCode: '1111' };
 const changes = { website: 'http://new.example.com', sicCode: '2222' };
 
@@ -72,8 +64,8 @@ test('API-02.4: an update does not change fields that the role makes read-only o
   api,
   createRecord,
 }) => {
-  const { api: user } = await actAs(restricted);
-  const { api: unrestricted } = await actAs({ data: { Account: editAll } });
+  const { api: user } = await actAs('restrictedFields');
+  const { api: unrestricted } = await actAs('accountEditor');
   const { id } = await createRecord('Account', values);
 
   await ok(await user.put(`Account/${id}`, { data: { ...changes, description: 'allowed' } }));
@@ -89,8 +81,8 @@ test('API-02.5: a create does not set fields that the role makes read-only or hi
   api,
   uniqueName,
 }) => {
-  const { api: user } = await actAs(restricted);
-  const { api: unrestricted } = await actAs({ data: { Account: editAll } });
+  const { api: user } = await actAs('restrictedFields');
+  const { api: unrestricted } = await actAs('accountEditor');
 
   const { id } = await ok(await user.post('Account', { data: { name: uniqueName('API-02'), ...values } }));
   const allowed = await ok(await unrestricted.post('Account', { data: { name: uniqueName('API-02'), ...values } }));
@@ -103,8 +95,8 @@ test('API-02.6: a hidden field cannot be read, searched or sorted by', { tag: '@
   actAs,
   createRecord,
 }) => {
-  const { api: user } = await actAs(restricted);
-  const { api: unrestricted } = await actAs({ data: { Account: editAll } });
+  const { api: user } = await actAs('restrictedFields');
+  const { api: unrestricted } = await actAs('accountEditor');
   const { id, name } = await createRecord('Account', values);
   const own = where('equals', 'name', name).toString();
   const byHidden = where('equals', 'sicCode', values.sicCode).toString();

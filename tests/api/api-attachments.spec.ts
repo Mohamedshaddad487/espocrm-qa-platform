@@ -3,7 +3,6 @@ import type { EspoRecord } from '../../src/api';
 import { expect } from '../../src/fixtures';
 import { ok, read, test, where } from './rest-support';
 
-const documents = { data: { Document: { create: 'yes', read: 'own', edit: 'own' } } } as const;
 const unknownId = 'aaaaaaaaaaaaaaaaa';
 const MB = 1024 * 1024;
 
@@ -46,7 +45,7 @@ test('API-07.1: upload a file, put it in a document and download it', { tag: '@s
   actAs,
   uniqueName,
 }) => {
-  const { api: user } = await actAs(documents);
+  const { api: user } = await actAs('ownDocuments');
   const name = uniqueName('API-07');
   const content = `content of ${name}`;
 
@@ -68,7 +67,7 @@ test('API-07.1: upload a file, put it in a document and download it', { tag: '@s
 });
 
 test('API-07.2: a copy has the same file and its own record', async ({ actAs, uniqueName }) => {
-  const { api: user } = await actAs(documents);
+  const { api: user } = await actAs('ownDocuments');
   const original = await upload(user, uniqueName('API-07'), 'to be copied');
 
   const data = { field: 'file', relatedType: 'Document' };
@@ -91,7 +90,7 @@ const splits = [
 
 for (const { parts, chunks } of splits) {
   test(`API-07.3: upload a file in ${parts}`, async ({ actAs, uniqueName }) => {
-    const { api: user } = await actAs(documents);
+    const { api: user } = await actAs('ownDocuments');
     const content = chunks.join('');
     const data = { ...textFile(uniqueName('API-07')), isBeingUploaded: true, size: content.length };
     const { id } = await ok(await user.post('Attachment', { data }));
@@ -114,9 +113,8 @@ test('API-07.4: a file of a post is downloaded by those who may read the record'
   createRecord,
   uniqueName,
 }) => {
-  const access = { data: { Account: { read: 'own', edit: 'own', stream: 'own' } } } as const;
-  const { api: owner, user } = await actAs(access);
-  const { api: stranger } = await actAs(access);
+  const { api: owner, user } = await actAs('accountStream');
+  const { api: stranger } = await actAs('accountStream');
   const account = await createRecord('Account', { assignedUserId: user.id });
   const data = { name: `${uniqueName('API-07')}.txt`, type: 'text/plain', parentType: 'Note', field: 'attachments' };
 
@@ -139,8 +137,8 @@ test('API-07.5: a User who may not read the document gets neither its file nor a
   createPortalUser,
   uniqueName,
 }) => {
-  const { api: owner } = await actAs(documents);
-  const { api: stranger } = await actAs(documents);
+  const { api: owner } = await actAs('ownDocuments');
+  const { api: stranger } = await actAs('ownDocuments');
   const portal = await apiAs(await createPortalUser({ Document: { read: 'own' } }));
   const name = uniqueName('API-07');
   const { id } = await upload(owner, name, 'private');
@@ -170,8 +168,8 @@ test('API-07.6: a User cannot send a part of an upload of someone else', { tag: 
   actAs,
   uniqueName,
 }) => {
-  const { api: owner } = await actAs(documents);
-  const { api: stranger } = await actAs(documents);
+  const { api: owner } = await actAs('ownDocuments');
+  const { api: stranger } = await actAs('ownDocuments');
   const data = { ...textFile(uniqueName('API-07')), isBeingUploaded: true, size: 4 };
   const { id } = await ok(await owner.post('Attachment', { data }));
 
@@ -186,8 +184,8 @@ test('API-07.7: upload and copy are refused without access to the type of the pa
   admin,
   uniqueName,
 }) => {
-  const { api: user } = await actAs(documents);
-  const { api: noDocuments } = await actAs({ data: { Account: { read: 'own' } } });
+  const { api: user } = await actAs('ownDocuments');
+  const { api: noDocuments } = await actAs('accountOwnReader');
   const name = uniqueName('API-07');
   const data = { ...textFile(name), file: dataUrl('text/plain', 'x') };
   const { id } = await upload(user, uniqueName('API-07'), 'x');
@@ -215,7 +213,7 @@ const refused = [
 
 for (const { fault, status, change } of refused) {
   test(`API-07.8: an upload with ${fault} is refused`, async ({ actAs, admin, uniqueName }) => {
-    const { api: user, user: { id: userId } } = await actAs(documents);
+    const { api: user, user: { id: userId } } = await actAs('ownDocuments');
     const good = { ...textFile(uniqueName('API-07')), file: dataUrl('text/plain', 'x') };
     // A refused upload would be the only attachment that this new User has created.
     const own = `Attachment?${where('equals', 'createdById', userId).toString()}`;
@@ -229,7 +227,7 @@ for (const { fault, status, change } of refused) {
 }
 
 test('API-07.9: an image field takes a real image only', async ({ actAs, admin }) => {
-  const { api: user, user: { id: userId } } = await actAs({ data: { User: { read: 'own', edit: 'own' } } });
+  const { api: user, user: { id: userId } } = await actAs('ownUser');
   const own = `Attachment?${where('equals', 'createdById', userId).toString()}`;
   const image = { name: 'a.png', type: 'image/png', role: 'Attachment', relatedType: 'User', field: 'avatar' };
 
@@ -253,8 +251,7 @@ const limits = [
 
 for (const { kind, megabytes, attachment } of limits) {
   test(`API-07.10: the declared size of ${kind} may be ${megabytes} MB and no more`, async ({ actAs, admin }) => {
-    const all = { create: 'yes', read: 'all', edit: 'all' } as const;
-    const { api: user, user: { id: userId } } = await actAs({ data: { Document: all, KnowledgeBaseArticle: all } });
+    const { api: user, user: { id: userId } } = await actAs('allDocumentsAndArticles');
     const own = `Attachment?${where('equals', 'createdById', userId).toString()}`;
     const data = { ...attachment, isBeingUploaded: true };
 
@@ -267,8 +264,7 @@ for (const { kind, megabytes, attachment } of limits) {
 }
 
 test('API-07.11: the content of an inline image may be 20 MB and no more', async ({ actAs, admin }) => {
-  const all = { create: 'yes', read: 'all', edit: 'all' } as const;
-  const { api: user, user: { id: userId } } = await actAs({ data: { KnowledgeBaseArticle: all } });
+  const { api: user, user: { id: userId } } = await actAs('allDocumentsAndArticles');
   const own = `Attachment?${where('equals', 'createdById', userId).toString()}`;
   // An image with zeros after it, so that it has exactly the wanted size and is still a PNG.
   const image = (size: number) => ({
@@ -292,7 +288,7 @@ const missing: { fault: string; status: number; method: 'get' | 'post'; path: st
 
 for (const { fault, status, method, path, data } of missing) {
   test(`API-07.12: ${fault} is refused`, async ({ actAs, admin, uniqueName }) => {
-    const { api: user, user: { id: userId } } = await actAs(documents);
+    const { api: user, user: { id: userId } } = await actAs('ownDocuments');
     const { id } = await upload(user, uniqueName('API-07'), 'x');
     const url = path.replace('ID', id);
 
@@ -307,7 +303,7 @@ for (const { fault, status, method, path, data } of missing) {
 }
 
 test('API-07.13: a part of an upload that is not a data URL is refused', async ({ actAs, uniqueName }) => {
-  const { api: user } = await actAs(documents);
+  const { api: user } = await actAs('ownDocuments');
   const data = { ...textFile(uniqueName('API-07')), isBeingUploaded: true, size: 4 };
   const { id } = await ok(await user.post('Attachment', { data }));
   const headers = { 'Content-Type': 'multipart/form-data' };

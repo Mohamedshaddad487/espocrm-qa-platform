@@ -1,7 +1,6 @@
 import { expect } from '../../src/fixtures';
 import { ok, read, test, where } from './rest-support';
 
-const editor = { create: 'yes', read: 'all', edit: 'all' } as const;
 const skip = (value: string) => ({ 'X-Skip-Duplicate-Check': value });
 const version = (value: number | string) => ({ 'X-Version-Number': String(value) });
 
@@ -10,7 +9,7 @@ test('API-05.1: a duplicate is refused unless the header says to skip the check'
   api,
   uniqueName,
 }) => {
-  const { api: user } = await actAs({ data: { Account: editor } });
+  const { api: user } = await actAs('accountEditor');
   const name = uniqueName('API-05');
   const data = { name };
   const named = `Account?${where('equals', 'name', name).toString()}`;
@@ -37,12 +36,9 @@ test('API-05.2: the duplicate check shows a User no more than they may read', { 
 }) => {
   const { name, id } = await createRecord('Account', { sicCode: '4321' });
   const data = { name };
-  const { api: full } = await actAs({ data: { Account: editor } });
-  const { api: noSicCode } = await actAs({
-    data: { Account: editor },
-    fieldData: { Account: { sicCode: { read: 'no', edit: 'no' } } },
-  });
-  const { api: ownOnly } = await actAs({ data: { Account: { create: 'yes', read: 'own' } } });
+  const { api: full } = await actAs('accountEditor');
+  const { api: noSicCode } = await actAs('noSicCode');
+  const { api: ownOnly } = await actAs('accountCreatorOwn');
 
   const [all, filtered] = [await full.post('Account', { data }), await noSicCode.post('Account', { data })];
 
@@ -65,8 +61,8 @@ for (const type of versioned) {
     api,
     createRecord,
   }) => {
-    const access = { data: { [type]: editor } };
-    const [{ api: first }, { api: second }] = [await actAs(access), await actAs(access)];
+    const { api: first } = await actAs('versionedTypes');
+    const { api: second } = await actAs('versionedTypes');
     const { id } = await createRecord(type, { description: 'original' });
     const path = `${type}/${id}`;
     const seen = await read(first, path);
@@ -91,7 +87,7 @@ test('API-05.4: only the current version number is accepted for a changed field'
   api,
   createRecord,
 }) => {
-  const { api: user } = await actAs({ data: { Account: editor } });
+  const { api: user } = await actAs('accountEditor');
   const { id } = await createRecord('Account', { description: 'first' });
   const path = `Account/${id}`;
   await ok(await user.put(path, { data: { description: 'second' }, headers: version(1) }));
@@ -115,7 +111,7 @@ test('API-05.5: without the header, or for a type without the control, an update
   actAs,
   createRecord,
 }) => {
-  const { api: user } = await actAs({ data: { Account: editor, Lead: editor } });
+  const { api: user } = await actAs('leadAndAccountEditor');
   const account = await createRecord('Account');
   const lead = await createRecord('Lead');
   await ok(await user.put(`Account/${account.id}`, { data: { description: 'first' } }));
@@ -135,8 +131,8 @@ test('API-05.6: a User without edit access is refused before the version is comp
   api,
   createRecord,
 }) => {
-  const { api: reader } = await actAs({ data: { Account: { read: 'all', edit: 'no' } } });
-  const { api: user } = await actAs({ data: { Account: editor } });
+  const { api: reader } = await actAs('accountReadOnly');
+  const { api: user } = await actAs('accountEditor');
   const { id } = await createRecord('Account', { description: 'first' });
   const path = `Account/${id}`;
   const before = await read(api, path);

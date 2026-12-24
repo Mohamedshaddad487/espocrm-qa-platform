@@ -59,8 +59,7 @@ const badRequests: (ErrorCase & { good: Partial<ErrorCase> })[] = [
 
 for (const request of badRequests) {
   test(`API-04.1: 400 for ${request.name}`, async ({ actAs, api, createRecord, uniqueName }) => {
-    const all = { create: 'yes', read: 'all', edit: 'all' } as const;
-    const { api: user } = await actAs({ data: { Opportunity: all, Account: all } });
+    const { api: user } = await actAs('opportunityAndAccountEditor');
     const { id } = await createRecord('Opportunity');
     const before = await read(api, `Opportunity/${id}`);
     const tag = uniqueName('API-04');
@@ -86,7 +85,7 @@ const badCredentials = [
 
 for (const { name, headers } of badCredentials) {
   test(`API-04.2: 401 for ${name}`, async ({ actAs, api, createRecord }) => {
-    const { api: user, user: { userName } } = await actAs({ data: { Account: { read: 'all', edit: 'all' } } });
+    const { api: user, user: { userName } } = await actAs('accountEditor');
     const { id } = await createRecord('Account');
     const before = await read(api, `Account/${id}`);
     const stranger = await openApi(headers(userName));
@@ -123,9 +122,7 @@ for (const request of forbidden) {
     createRecord,
     uniqueName,
   }) => {
-    const { api: user } = await actAs({
-      data: { Account: { read: 'all', edit: 'no' }, Contact: { create: 'yes', read: 'all' } },
-    });
+    const { api: user } = await actAs('accountReadContactCreate');
     const { id } = await createRecord('Account');
     const before = await read(api, `Account/${id}`);
     const tag = uniqueName('API-04');
@@ -156,7 +153,7 @@ for (const request of notFound) {
   const status = request.status ?? 404;
 
   test(`API-04.4: ${status} for ${request.name}`, async ({ actAs, api, createRecord }) => {
-    const { api: user } = await actAs({ data: { Account: { read: 'all', edit: 'all', delete: 'all' } } });
+    const { api: user } = await actAs('accountFull');
     const { id } = await createRecord('Account');
     const before = await read(api, `Account/${id}`);
 
@@ -170,7 +167,7 @@ for (const request of notFound) {
 }
 
 test('API-04.5: 409 for a change of a locked record', async ({ actAs, admin, api, createRecord }) => {
-  const { api: user } = await actAs({ data: { Account: { read: 'all', edit: 'all', delete: 'all' } } });
+  const { api: user } = await actAs('accountFull');
   const locked = await createRecord('Account');
   const free = await createRecord('Account');
   await ok(await admin.post('Action', { data: { action: 'lock', entityType: 'Account', id: locked.id } }));

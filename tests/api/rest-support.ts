@@ -2,26 +2,21 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
 import type { EspoRecord } from '../../src/api';
 import type { TestUser } from '../../src/builders';
 import { expect, test as base } from '../../src/fixtures';
-import type { RoleDefinition } from '../../src/roles';
+import { loadRoleIds, type ApiRole } from './api-roles';
 
 export interface Actor {
   api: APIRequestContext;
   user: TestUser;
 }
 
-/** Users of the same rights can share a role, so each worker creates one for each definition. */
-const roles = new Map<string, string>();
-
 export const test = base.extend<{
-  /** A new regular User with one role, so that only this role decides what they may do. */
-  actAs: (role: RoleDefinition) => Promise<Actor>;
+  /** A new regular User with one of the roles of `api-roles.ts`, and no other rights. */
+  actAs: (role: ApiRole) => Promise<Actor>;
 }>({
-  actAs: async ({ createRole, createUser, apiAs }, use) => {
-    await use(async (definition) => {
-      const key = JSON.stringify(definition);
-      const roleId = roles.get(key) ?? (await createRole(definition)).id;
-      roles.set(key, roleId);
-      const user = await createUser({ rolesIds: [roleId] });
+  actAs: async ({ createUser, apiAs }, use) => {
+    const roleIds = loadRoleIds();
+    await use(async (role) => {
+      const user = await createUser({ rolesIds: [roleIds[role]] });
       return { user, api: await apiAs(user) };
     });
   },
