@@ -228,12 +228,12 @@ The cases of the first version, such as P1 and L1, have no row number in their t
 | OPP-27 | Records in a pipeline | [#104](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/104) | - | - | Planned |
 | OPP-28 | Pipelines for certain teams | [#104](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/104) | - | - | Planned |
 | OPP-29 | Kanban per pipeline | [#104](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/104) | - | - | Planned |
-| ACC-01 | Create, edit and delete an account | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | - | - | Planned |
-| ACC-02 | Name length | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | - | - | Planned |
-| ACC-03 | Type, industry and SIC code | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | - | - | Planned |
-| ACC-04 | Website, email and phone | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | - | - | Planned |
-| ACC-05 | Billing and shipping address | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | - | - | Planned |
-| ACC-06 | Duplicate detection | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | - | - | Planned |
+| ACC-01 | Create, edit and delete an account | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | [ACC-01.1 to ACC-01.5](test-cases/accounts.md#acc-01-create-edit-and-delete-an-account) | [`tests/api/accounts.spec.ts`](../tests/api/accounts.spec.ts), [`tests/ui/accounts.spec.ts`](../tests/ui/accounts.spec.ts) | Automated |
+| ACC-02 | Name length | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | [ACC-02.1](test-cases/accounts.md#acc-02-name-length) | [`tests/api/accounts.spec.ts`](../tests/api/accounts.spec.ts) | Automated |
+| ACC-03 | Type, industry and SIC code | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | [ACC-03.1 to ACC-03.3](test-cases/accounts.md#acc-03-type-industry-and-sic-code) | [`tests/api/accounts.spec.ts`](../tests/api/accounts.spec.ts), [`tests/ui/accounts.spec.ts`](../tests/ui/accounts.spec.ts) | Automated |
+| ACC-04 | Website, email and phone | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | [ACC-04.1 to ACC-04.6](test-cases/accounts.md#acc-04-website-email-and-phone) | [`tests/api/accounts.spec.ts`](../tests/api/accounts.spec.ts), [`tests/ui/accounts.spec.ts`](../tests/ui/accounts.spec.ts), [`tests/settings/accounts.spec.ts`](../tests/settings/accounts.spec.ts) | Automated |
+| ACC-05 | Billing and shipping address | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | [ACC-05.1 to ACC-05.6](test-cases/accounts.md#acc-05-billing-and-shipping-address) | [`tests/api/accounts.spec.ts`](../tests/api/accounts.spec.ts), [`tests/ui/accounts.spec.ts`](../tests/ui/accounts.spec.ts), [`tests/settings/accounts.spec.ts`](../tests/settings/accounts.spec.ts) | Automated |
+| ACC-06 | Duplicate detection | [#50](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/50) | [ACC-06.1 to ACC-06.6](test-cases/accounts.md#acc-06-duplicate-detection) | [`tests/api/accounts.spec.ts`](../tests/api/accounts.spec.ts), [`tests/ui/accounts.spec.ts`](../tests/ui/accounts.spec.ts) | Automated |
 | ACC-07 | Contacts panel | [#68](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/68) | - | - | Planned |
 | ACC-08 | Opportunities, Cases and Documents panels | [#68](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/68) | - | - | Planned |
 | ACC-09 | Activities and History roll up | [#68](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/68) | - | - | Planned |
