@@ -7,6 +7,7 @@ How API Users and tokens authenticate, and what the administrator can do about w
 - **Data:** every test creates its own Users, administrators and API Users. Only AUTH-23.4 and AUTH-27.6 also use shared Users, who read a page or are refused.
 - **Who gets in:** the check is `GET App/user`, the request that the login form sends. 200 means that EspoCRM lets the sender in.
 - **Refusals:** each one has a control: the same request works for another User, with the right data or without the restriction. A refused request must leave the key, the session or the record as it was. Where a request only asks to be let in, nothing could change.
+- **API Users:** EspoCRM writes its configuration when one is created. So all tests with a new API User are in the `settings` project, where no other test runs at the same time.
 - **Secrets:** keys, signatures, tokens and cookies are never in a test title, a message or an address, because the log is public.
 - **Sources:** the EspoCRM docs do not give status codes. Those were observed on 10.1.8.
 
@@ -16,7 +17,7 @@ How API Users and tokens authenticate, and what the administrator can do about w
 |---|---|
 | Requirement | An API User gets in with their API key. A new key ends the old one, and only an administrator can generate it. |
 | Design technique | Equivalence classes: valid, empty, shortened, changed and replaced key; state of the User; roles |
-| Type | Automated, API |
+| Type | Automated, API, in the `settings` project |
 | Status | Runs in CI |
 
 | Case | Kind | Steps | Expected result | Source |
@@ -40,8 +41,6 @@ An unknown key is also part of [P2](login-and-permissions.md#p2-request-without-
 | Status | Runs in CI |
 
 **Format:** the header `X-Hmac-Authorization` holds `apiKey:signature` in Base64. The signature is the HMAC-SHA-256 of the method, a space, a slash and the path, such as `GET /Account`, as a hexadecimal number. The tests compute it themselves.
-
-**Why the `settings` project:** EspoCRM writes the secret key into its configuration, so these tests do not run next to others.
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|

@@ -3,7 +3,8 @@ import { accessStatus, apiKeyAuth, openApi, readJson } from '../../src/api';
 import type { ApiUser } from '../../src/builders';
 import { expect, test } from '../../src/fixtures';
 
-// Keys are secrets, and the log is public. So these tests compare only statuses and IDs.
+// Here because EspoCRM writes its configuration when an API User is created. Keys are secrets, and
+// the log is public. So these tests compare only statuses and IDs.
 
 const generatePath = 'UserSecurity/apiKey/generate';
 

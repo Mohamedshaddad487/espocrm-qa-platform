@@ -3,7 +3,7 @@ import type { ApiUser } from '../../src/builders';
 import { extraRoleId } from '../../src/extra-roles';
 import { expect, test } from '../../src/fixtures';
 
-// Here because EspoCRM writes the secret key of an API User into its configuration. Keys and
+// Here because EspoCRM writes its configuration when an API User is created. Keys and
 // signatures are secrets, and the log is public. So these tests compare only statuses and records.
 
 /** The status of `GET App/user`, signed with these keys. */

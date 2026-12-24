@@ -1,5 +1,5 @@
-import { request, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { createHmac } from 'node:crypto';
+import { request, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { env } from './env';
 
 /** Any EspoCRM record. Fields other than these depend on the entity type. */
@@ -27,7 +27,10 @@ export function apiKeyAuth(apiKey: string): Record<string, string> {
   return { 'X-Api-Key': apiKey };
 }
 
-/** Headers for one request of an API User with the method HMAC. `path` is relative to the API root, without a query. */
+/**
+ * Headers for one request of an API User with the method HMAC. `path` is relative to the API root,
+ * without a query.
+ */
 export function hmacAuth(apiKey: string, secretKey: string, method: string, path: string): Record<string, string> {
   const signature = createHmac('sha256', secretKey).update(`${method} /${path}`).digest('hex');
   return { 'X-Hmac-Authorization': Buffer.from(`${apiKey}:${signature}`).toString('base64') };

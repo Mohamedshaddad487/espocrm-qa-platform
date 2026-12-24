@@ -63,8 +63,8 @@ interface TestFixtures {
    */
   createUserOfType: (type: UserType) => Promise<TestUser>;
   /**
-   * Creates an API User without a role. EspoCRM writes the secret key of an `Hmac` User into its
-   * configuration, so create these only in the `settings` project.
+   * Creates an API User without a role. EspoCRM writes its configuration for each of them, so create
+   * them only in the `settings` project.
    */
   createApiUser: (authMethod: 'ApiKey' | 'Hmac', data?: Record<string, unknown>) => Promise<ApiUser>;
   /**
@@ -158,12 +158,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     });
   },
 
-  createPortalUser: async ({ admin, createRecord: createSalesRecord, uniqueName }, use) => {
+  createPortalUser: async ({ admin, createRecord: createSalesRecord, shared, uniqueName }, use) => {
     await use(async (access) => {
       const account = await createSalesRecord('Account');
       const contact = await createSalesRecord('Contact', { accountId: account.id });
       const portal = await createRecord(admin, 'Portal', { name: uniqueName('Portal') });
-      const role = await createRecord(admin, 'PortalRole', { name: uniqueName('Portal role'), data: access });
+      const createPortalRole = () =>
+        createRecord(admin, 'PortalRole', { name: uniqueName('Portal role'), data: access });
+      const roleId = Object.keys(access).length === 0 ? shared.emptyPortalRoleId : (await createPortalRole()).id;
       const suffix = randomSuffix();
       const user = await createTestUser(
         admin,
@@ -174,7 +176,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
           contactId: contact.id,
           accountsIds: [account.id],
           portalsIds: [portal.id],
-          portalRolesIds: [role.id],
+          portalRolesIds: [roleId],
         },
         portal.id,
       );

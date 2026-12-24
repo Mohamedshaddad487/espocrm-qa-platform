@@ -14,6 +14,8 @@ export interface SharedState {
   apiKey: string;
   /** One role for all Users of `createMailUser`. The Users themselves are not shared. */
   mailUserRoleId: string;
+  /** The portal role of all portal Users without access. The Users themselves are not shared. */
+  emptyPortalRoleId: string;
   users: Record<SharedUserKey, TestUser>;
   /** The system-wide settings at the start of the run. Every settings test ends with these values. */
   settings: Settings;

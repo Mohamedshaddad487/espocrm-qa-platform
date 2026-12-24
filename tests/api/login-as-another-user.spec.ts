@@ -1,8 +1,7 @@
 import { accessStatus, asAnotherUser, openApi, passwordAuth, readJson, tokenAuth } from '../../src/api';
 import { env } from '../../src/env';
 import { expect, test } from '../../src/fixtures';
-
-const ownPassword = 'Another-pass-1';
+import { newPassword } from '../../src/names';
 
 test('AUTH-27.2: the session has the access of the User, and the administrator keeps their own', async ({
   createUser,
@@ -28,6 +27,7 @@ test('AUTH-27.2: the session has the access of the User, and the administrator k
 test('AUTH-27.3: the password of the administrator is required', async ({ admin, createUser, createUserOfType }) => {
   const administrator = await createUserOfType('admin');
   const user = await createUser();
+  const ownPassword = newPassword();
   await expect(await admin.put(`User/${user.id}`, { data: { password: ownPassword } })).toHaveStatus(200);
   const statusWith = (password: string) =>
     accessStatus({ ...passwordAuth(administrator.userName, password), ...asAnotherUser(user) });
