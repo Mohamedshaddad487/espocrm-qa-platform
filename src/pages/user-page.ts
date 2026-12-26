@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { RecordPage } from './record-page';
+import { RecordPage, type FieldKind } from './record-page';
 
 interface PasswordChange {
   current: string;
@@ -8,16 +8,33 @@ interface PasswordChange {
   confirmation?: string;
 }
 
-/** The page of a User, as the administrator or the User sees it. */
-export class UserPage extends RecordPage<never> {
+const formFields = {
+  userName: 'text',
+  firstName: 'text',
+  lastName: 'text',
+  title: 'text',
+  emailAddress: 'email',
+  type: 'choice',
+} as const satisfies Record<string, FieldKind>;
+
+/** The page and the form of a User, as the administrator or the User sees it. */
+export class UserPage extends RecordPage<keyof typeof formFields> {
+  /** In the form of the administrator, once the User has an email address. */
+  readonly sendAccessInfo: Locator;
   /** The dialog in which a User changes their own password. */
   readonly passwordDialog: Locator;
   readonly passwordChangedMessage: Locator;
 
   constructor(private readonly userPage: Page) {
-    super(userPage, 'User', {});
+    super(userPage, 'User', formFields);
+    this.sendAccessInfo = this.field('sendAccessInfo').getByRole('checkbox');
     this.passwordDialog = userPage.locator('.modal-dialog').filter({ hasText: 'Current Password' });
     this.passwordChangedMessage = userPage.getByText('Password has been changed', { exact: true });
+  }
+
+  /** Opens the empty form for a regular User or an administrator. */
+  async gotoCreate(): Promise<void> {
+    await this.userPage.goto('/#User/create');
   }
 
   /** An item of the "..." menu, which counts as hidden while the menu is closed. */

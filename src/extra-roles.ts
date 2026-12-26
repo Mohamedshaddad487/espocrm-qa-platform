@@ -69,6 +69,16 @@ const definitions = {
   accountStreamReader: role({ Account: { read: 'all', stream: 'all' } }),
   documentReader: role({ Document: all }),
   ownUser: role({ User: { read: 'own', edit: 'own' } }),
+  ownUserReadOnly: role({ User: { read: 'own', edit: 'no' } }),
+  userAndTeamReader: role({ User: { read: 'all', edit: 'own' }, Team: all }),
+  accountAssignsNobody: { assignmentPermission: 'no', data: { Account: editor, Team: all } },
+  accountAssignsAnyone: { assignmentPermission: 'all', data: { Account: editor, Team: all } },
+  /** Like the one before, but the teams of an account cannot be changed. */
+  accountTeamsLocked: {
+    assignmentPermission: 'all',
+    data: { Account: editor, Team: all },
+    fieldData: { Account: { teams: { read: 'yes', edit: 'no' } } },
+  },
 } satisfies Record<string, RoleDefinition>;
 
 export type ExtraRole = keyof typeof definitions;

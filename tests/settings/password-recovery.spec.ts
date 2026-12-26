@@ -10,6 +10,7 @@ import { newPassword } from '../../src/names';
 import { LoginPage } from '../../src/pages/login-page';
 import { NewPasswordPage, RecoveryDialog } from '../../src/pages/password-recovery';
 import { UserPage } from '../../src/pages/user-page';
+import { hoursUntilRemoval, receivedLink, requestId } from '../../src/password-links';
 import { expectNewPassword, expectOldPassword } from '../../src/passwords';
 
 // The report and the log of CI are public. So no link, request ID or generated password may be the
@@ -21,8 +22,6 @@ const userTypes: UserType[] = ['regular', 'portal', 'admin'];
 interface Recipient extends TestUser {
   address: string;
 }
-
-const linkSubject = 'Password Change Request';
 
 const test = base.extend<{
   createRecipient: (type: UserType) => Promise<Recipient>;
@@ -65,21 +64,6 @@ const test = base.extend<{
   },
 });
 
-/** The link in the newest password mail for this address. EspoCRM sends the mail before it answers. */
-async function receivedLink(address: string): Promise<string> {
-  await waitForMessage(address, linkSubject);
-  const mails = (await readMessages(address)).filter(({ subject }) => subject === linkSubject);
-  const link = /<(http[^>]+)>/.exec(messageText(mails.at(-1)!))?.[1];
-  if (!link) throw new Error('The password mail has no link.');
-  return link;
-}
-
-function requestId(link: string): string {
-  const id = new URL(link).searchParams.get('id');
-  if (!id) throw new Error('The link in the password mail has no request ID.');
-  return id;
-}
-
 /** The path of the page where this User logs in. */
 function startPath({ portalId }: TestUser): string {
   return portalId ? `/portal/${portalId}/` : '/';
@@ -87,25 +71,6 @@ function startPath({ portalId }: TestUser): string {
 
 async function mailCount(address: string): Promise<number> {
   return (await readMessages(address)).length;
-}
-
-/** In how many hours EspoCRM will remove the link that was requested last. */
-async function hoursUntilRemoval(admin: APIRequestContext): Promise<number> {
-  const answer = await admin.get('Job', {
-    params: {
-      orderBy: 'number',
-      order: 'desc',
-      maxSize: 1,
-      'where[0][type]': 'endsWith',
-      'where[0][attribute]': 'name',
-      'where[0][value]': 'RemoveRecoveryRequest',
-    },
-  });
-  const [job] = (await readJson<{ list: { createdAt: string; executeTime: string }[] }>(answer)).list;
-  if (!job) throw new Error('EspoCRM has no job that removes a link.');
-  // EspoCRM gives these times in UTC, without saying so. As local times, they could have a clock change between them.
-  const utc = (time: string) => Date.parse(`${time.replace(' ', 'T')}Z`);
-  return (utc(job.executeTime) - utc(job.createdAt)) / 3_600_000;
 }
 
 test.describe('Password mails', { tag: '@mail' }, () => {
