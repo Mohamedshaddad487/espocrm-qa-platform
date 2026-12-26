@@ -75,7 +75,7 @@ EspoCRM also accepts an email address, a phone number or an account name in plac
 **Rules for the cases LEAD-05 to LEAD-12:**
 
 - **Data:** every test creates its own leads.
-- **Who acts:** API requests belong to a new regular User whose role allows to create, read and edit all leads ([`leadAndAccountEditor`](../../src/extra-roles.ts)). UI steps belong to Salesperson A. The API User reads the results.
+- **Who acts:** API requests belong to a new regular User whose role allows to create, read and edit all leads ([`leadAndAccountEditor`](../../src/extra-roles.ts)). UI steps belong to Salesperson A. The acting User or the API User reads the results.
 - **Controls:** every refusal has a control that shows that a valid value is saved, and a check that nothing was saved or changed.
 - **Roles:** the rules of these fields are the same for every User, so role cases do not apply. Access to leads is P3 to P6.
 
@@ -206,7 +206,7 @@ The names of a lead are [L5](#l5-name-length-limits). **Negative input** other t
 
 | | |
 |---|---|
-| Requirement | Do Not Call, website, address and description are saved as sent through the API. An invalid website is refused. |
+| Requirement | Do Not Call, website, address and description are saved as sent through the API. An invalid website is refused, and so are `<`, `>` and `=` in the city, state, country and postal code. |
 | Design technique | Equivalence classes: valid values, invalid websites and characters |
 | Type | Automated, API and UI |
 | Status | Runs in CI |

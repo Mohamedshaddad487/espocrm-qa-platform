@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import type { APIRequestContext } from '@playwright/test';
 import { randomSuffix, uniquePhoneNumber } from '../../src/names';
 import { expect } from '../../src/fixtures';
@@ -39,7 +40,16 @@ async function sendRefused(
   { path, name }: { path: string; name: string },
   refused: [data: Record<string, unknown>, field: string, rule: string][],
 ) {
-  const snapshot = async () => ({ saved: await idsNamed(api, name), lead: await read(api, path) });
+  // EspoCRM keeps no order for the entries that are not primary, so they are compared sorted.
+  const sorted = (list: unknown) => (list as object[]).map((entry) => JSON.stringify(entry)).sort();
+  const snapshot = async () => {
+    const lead = await read(api, path);
+    const { emailAddressData, phoneNumberData } = lead;
+    return {
+      saved: await idsNamed(api, name),
+      lead: { ...lead, emailAddressData: sorted(emailAddressData), phoneNumberData: sorted(phoneNumberData) },
+    };
+  };
   const before = await snapshot();
   for (const [data, field, rule] of refused) {
     await expectInvalid(await user.post('Lead', { data: { lastName: `${name} refused`, ...data } }), field, rule);
@@ -143,7 +153,8 @@ test('LEAD-07.1: an international number is saved without its spaces and punctua
   uniqueName,
 }) => {
   const { api: user } = await actAs(role);
-  const [spaced, dashed, bracketed, german] = [uniquePhoneNumber(), uniquePhoneNumber(), uniquePhoneNumber(), '+4915123456789'];
+  const [spaced, dashed, bracketed] = [uniquePhoneNumber(), uniquePhoneNumber(), uniquePhoneNumber()];
+  const german = `+49151234${randomInt(10_000, 100_000)}`;
   const parts = (number: string) => [number.slice(2, 5), number.slice(5, 8), number.slice(8)] as const;
   const written = [
     [`+1 ${parts(spaced).join(' ')}`, spaced],
