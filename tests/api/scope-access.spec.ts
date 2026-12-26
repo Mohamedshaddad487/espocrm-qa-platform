@@ -65,7 +65,7 @@ test.describe('ROLE-07: a disabled scope or no role', { tag: '@critical' }, () =
 /** Where a User gets a role from. */
 type Source = 'User' | 'team';
 
-test.describe('ROLE-08: several roles', () => {
+test.describe('ROLE-08: several roles', { tag: '@critical' }, () => {
   const sources: [Source, Source][] = [
     ['User', 'User'],
     ['User', 'team'],
@@ -183,7 +183,7 @@ test.describe('ROLE-08: several roles', () => {
   });
 });
 
-test('ROLE-10.1: as installed, a User cannot delete a record that they have just created', async ({
+test('ROLE-10.1: as installed, a User cannot delete a record that they have just created', { tag: '@critical' }, async ({
   apiAs,
   api,
   shared,

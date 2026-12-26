@@ -90,7 +90,7 @@ The scope is accounts.
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | ROLE-07.1 | Negative, roles | With each of the three: list, read, create, edit, delete, request the stream, follow, list the contacts of an account and link one. The account is assigned to the User. Then a User with access sends the same calls. | 403 for each call, and the account, its contacts and the new name are unchanged. 200 for the other User. | [Permission table][Table]: what no role names is refused |
-| ROLE-07.2 | Negative, roles | In the UI, with a role that disables accounts and with no role: look at the tabs and open the list, a record and the create form by their links | No **Accounts** tab. Each link shows an error page that says the address cannot be handled. A User with access has the tab and sees the record. | Observed on 10.1.8 |
+| ROLE-07.2 | Negative, roles | In the UI, with a role that disables accounts and with no role: look at the tabs and open the list, a record and the create form by their links | No **Accounts** tab. Each link shows an error page that says the address cannot be handled. A User with access has the tab, and the three links open the list, the record and the form. | Observed on 10.1.8 |
 
 **Happy path:** the control of both cases.
 
@@ -110,7 +110,7 @@ The first role reads all accounts, edits none and disables contacts. The second 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | ROLE-08.1 | Happy path, roles | With the roles from User and User, User and team, team and User, team and team: read and edit the account, read the contact, delete the account | 200 three times, then 403 and the account is unchanged | [Roles][]: more permissive wins; [Permission table][Table] |
-| ROLE-08.2 | Negative | Give a User only one of the two roles, directly and through a team, and repeat the reads and the edit | Each role alone refuses what only the other gives, so ROLE-08.1 needs both | [Levels][] |
+| ROLE-08.2 | Negative | Give a User only one of the two roles, directly and through a team, and repeat the reads. With the first role alone, also edit. | Each role alone refuses what only the other gives, so ROLE-08.1 needs both | [Levels][] |
 | ROLE-08.3 | Boundary | One role reads own accounts, a team's role reads the team's. Read an account of a team of the User and one of another team, both assigned to someone else. | 200, then 403: `team` wins over `own` and gives no more | [Levels][] |
 
 **Negative input:** does not apply. Nothing is entered.
@@ -172,7 +172,7 @@ These scopes have the levels all, team and no, and no stream. A category is **te
 | ROLE-11.2 | Happy path, negative | For each level of **Edit**: change the description of both | As in the table. A refused change changes nothing. | [Levels][] |
 | ROLE-11.3 | Happy path, negative | For each level of **Delete**: delete both | As in the table. A refused deletion changes nothing. | [Levels][] |
 | ROLE-11.4 | Happy path, negative | With create **yes** and with create **no**: create a category | 200 and it exists, or 403 and there is none | [Actions](https://docs.espocrm.com/administration/roles-management/#actions) |
-| ROLE-11.5 | Roles | A User who reads and edits all articles and documents, and has no access to categories and folders, reads and edits a category and a folder. Then a User with access reads them. | 403 and unchanged, then 200 | [Permission table][Table] |
+| ROLE-11.5 | Roles | A User who reads and edits all articles and documents, and has no access to categories and folders, reads an article and a document, then reads and edits a category and a folder. Then a User with access reads and edits them. | 200 for the article and the document. 403 for the category and the folder, which are unchanged. 200 for the other User. | [Permission table][Table] |
 
 **Boundaries:** the levels `no` and `all`, and `team` between them.
 

@@ -70,13 +70,18 @@ test.describe('ROLE-07: a disabled scope or no role', { tag: '@critical' }, () =
       createRecord,
     }) => {
       const account = await createRecord('Account');
-      const links = ['/#Account', `/#Account/view/${account.id}`, '/#Account/create'];
+      const links = ['/#Account', `/#Account/view/${account.id}`, '/#Account/create'] as const;
 
-      // The control: the same tab and record for a User whose role allows accounts.
-      const allowedPage = await pageAs(await createUser({ rolesIds: [extraRoleId('accountReader')] }));
+      // The control: the same tab and links for a User whose role allows accounts.
+      const allowedPage = await pageAs(await createUser({ rolesIds: [extraRoleId('accountFull')] }));
+      const accountPage = new AccountPage(allowedPage);
       await expect(new Navigation(allowedPage).tab('Account')).toBeVisible();
-      await allowedPage.goto(`/#Account/view/${account.id}`);
-      await expect(new AccountPage(allowedPage).field('name')).toContainText(account.name);
+      await allowedPage.goto(links[0]);
+      await expect(accountPage.createButton).toBeVisible();
+      await allowedPage.goto(links[1]);
+      await expect(accountPage.field('name')).toContainText(account.name);
+      await allowedPage.goto(links[2]);
+      await expect(accountPage.saveButton).toBeVisible();
 
       const page = await pageAs(await createUser({ rolesIds: rolesIds() }));
       const navigation = new Navigation(page);

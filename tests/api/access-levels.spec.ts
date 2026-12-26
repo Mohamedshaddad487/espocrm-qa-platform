@@ -13,6 +13,7 @@ import { createRecord, type EspoRecord } from '../../src/api';
 import type { TestUser } from '../../src/builders';
 import { extraRoleId, type ExtraRole } from '../../src/extra-roles';
 import { expect, test as base } from '../../src/fixtures';
+import type { SharedState } from '../../src/shared-state';
 import { ok, read } from './rest-support';
 
 // Every request under test is sent as a regular User with one role. The API User and the
@@ -40,12 +41,12 @@ function row(level: Level, ownerships: readonly Ownership[]): string {
 
 const accountOwnerships = ['own', 'team', 'other'] as const;
 
-/** A new account of each ownership, for this User. */
-const accountData = (ownership: Ownership, userId: string, shared: { teamAId: string; teamBId: string; users: Record<string, TestUser> }) =>
+/** The assigned User and the team of a new account of this ownership. */
+const accountData = (ownership: Ownership, userId: string, shared: SharedState) =>
   ({
     own: { assignedUserId: userId },
-    team: { assignedUserId: shared.users.salesManagerA!.id, teamsIds: [shared.teamAId] },
-    other: { assignedUserId: shared.users.salespersonB!.id, teamsIds: [shared.teamBId] },
+    team: { assignedUserId: shared.users.salesManagerA.id, teamsIds: [shared.teamAId] },
+    other: { assignedUserId: shared.users.salespersonB.id, teamsIds: [shared.teamBId] },
   })[ownership];
 
 const readRoles: Record<Level, ExtraRole> = {
@@ -68,7 +69,7 @@ async function expectDelete(user: APIRequestContext, path: string, before: EspoR
   else expect(await read(user, path)).toEqual(before);
 }
 
-test.describe('ROLE-05: read level by ownership', () => {
+test.describe('ROLE-05: read level by ownership', { tag: '@critical' }, () => {
   for (const level of levels) {
     test(`ROLE-05.1: read ${level}: ${row(level, accountOwnerships)}`, async ({ member, createRecord, shared, api }) => {
       const actor = await member(readRoles[level]);
@@ -90,7 +91,7 @@ function byLevel(action: 'edit' | 'delete' | 'stream') {
   return levels.map((level) => ({ level, role: actRoles.find((role) => actionLevels[role][action] === level)! }));
 }
 
-test.describe('ROLE-05: edit, delete and stream level by ownership', () => {
+test.describe('ROLE-05: edit, delete and stream level by ownership', { tag: '@critical' }, () => {
   for (const { level, role } of byLevel('edit')) {
     test(`ROLE-05.2: edit ${level}: ${row(level, accountOwnerships)}`, async ({
       member,
@@ -147,7 +148,7 @@ async function named(admin: APIRequestContext, entityType: string, name: string)
   return (await ok<{ list: { id: string }[] }>(await admin.get(entityType, { params }))).list;
 }
 
-test.describe('ROLE-05: create is yes or no', () => {
+test.describe('ROLE-05: create is yes or no', { tag: '@critical' }, () => {
   for (const { role, allowed } of [
     { role: 'accountFull', allowed: true },
     { role: 'accountNoCreate', allowed: false },
@@ -173,7 +174,7 @@ async function createCategory(admin: APIRequestContext, entityType: string, name
 }
 
 for (const type of categoryTypes) {
-  test.describe(`ROLE-11: ${type}`, () => {
+  test.describe(`ROLE-11: ${type}`, { tag: '@critical' }, () => {
     for (const level of categoryLevels) {
       test(`ROLE-11.1: ${type} read ${level}: ${row(level, categoryOwnerships)}`, async ({
         member,
@@ -257,21 +258,30 @@ for (const type of categoryTypes) {
   });
 }
 
-test('ROLE-11.5: access to articles and documents gives no access to their categories and folders', async ({
+test('ROLE-11.5: access to articles and documents gives no access to their categories and folders', { tag: '@critical' }, async ({
   member,
   admin,
+  createRecord,
   shared,
   uniqueName,
 }) => {
   const records = await member('allDocumentsAndArticles');
-  const categories = await member('categoryReadAll');
-  for (const type of ['KnowledgeBaseCategory', 'DocumentFolder']) {
+  const categories = await member('categoryActsA');
+  for (const [recordType, type] of [
+    ['KnowledgeBaseArticle', 'KnowledgeBaseCategory'],
+    ['Document', 'DocumentFolder'],
+  ] as const) {
+    const record = await createRecord(recordType);
     const { id } = await createCategory(admin, type, uniqueName('ROLE-11'), shared.teamAId);
-    const before = await read(admin, `${type}/${id}`);
+    const path = `${type}/${id}`;
+    const before = await read(admin, path);
+    const data = { description: uniqueName('ROLE-11') };
 
-    await expect(await records.api.get(`${type}/${id}`), type).toHaveStatus(403);
-    await expect(await records.api.put(`${type}/${id}`, { data: { description: 'changed' } })).toHaveStatus(403);
-    await expect(await categories.api.get(`${type}/${id}`)).toHaveStatus(200);
-    expect(await read(admin, `${type}/${id}`)).toEqual(before);
+    await expect(await records.api.get(`${recordType}/${record.id}`), recordType).toHaveStatus(200);
+    await expect(await records.api.get(path), type).toHaveStatus(403);
+    await expect(await records.api.put(path, { data }), type).toHaveStatus(403);
+    expect(await read(admin, path)).toEqual(before);
+    await expect(await categories.api.get(path)).toHaveStatus(200);
+    await expect(await categories.api.put(path, { data })).toHaveStatus(200);
   }
 });
