@@ -249,12 +249,12 @@ The cases of the first version, such as P1 and L1, have no row number in their t
 | CON-08 | Opportunities and Cases panels | [#69](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/69) | - | - | Planned |
 | CON-09 | Portal user of a contact | [#69](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/69) | - | - | Planned |
 | CON-10 | Filters | [#69](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/69) | - | - | Planned |
-| LIST-01 | Text filter in a list | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | - | - | Planned |
-| LIST-02 | Global search | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | - | - | Planned |
-| LIST-03 | Navigation suggestions | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | - | - | Planned |
-| LIST-04 | Full-text search | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | - | - | Planned |
-| LIST-05 | Phone number search | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | - | - | Planned |
-| LIST-06 | Search history | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | - | - | Planned |
+| LIST-01 | Text filter in a list | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | [LIST-01.1 to LIST-01.6](test-cases/search.md#list-01-text-filter-in-a-list) | [`tests/api/search.spec.ts`](../tests/api/search.spec.ts), [`tests/ui/search.spec.ts`](../tests/ui/search.spec.ts), [`tests/settings/search.spec.ts`](../tests/settings/search.spec.ts) | Automated |
+| LIST-02 | Global search | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | [LIST-02.1 to LIST-02.8](test-cases/search.md#list-02-global-search) | [`tests/api/search.spec.ts`](../tests/api/search.spec.ts), [`tests/ui/search.spec.ts`](../tests/ui/search.spec.ts) | Automated |
+| LIST-03 | Navigation suggestions | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | [LIST-03.1 to LIST-03.4](test-cases/search.md#list-03-navigation-suggestions) | [`tests/ui/search.spec.ts`](../tests/ui/search.spec.ts) | Automated |
+| LIST-04 | Full-text search | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | [LIST-04.1 to LIST-04.5](test-cases/search.md#list-04-full-text-search) | [`tests/settings/search.spec.ts`](../tests/settings/search.spec.ts) | Automated |
+| LIST-05 | Phone number search | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | [LIST-05.1 to LIST-05.5](test-cases/search.md#list-05-phone-number-search) | [`tests/api/search.spec.ts`](../tests/api/search.spec.ts), [`tests/ui/search.spec.ts`](../tests/ui/search.spec.ts) | Automated |
+| LIST-06 | Search history | [#46](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/46) | [LIST-06.1 to LIST-06.5](test-cases/search.md#list-06-search-history) | [`tests/ui/search.spec.ts`](../tests/ui/search.spec.ts) | Automated |
 | LIST-07 | Filter by field type | [#47](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/47) | - | - | Planned |
 | LIST-08 | Date operators | [#47](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/47) | - | - | Planned |
 | LIST-09 | Combining filters | [#47](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/47) | - | - | Planned |
