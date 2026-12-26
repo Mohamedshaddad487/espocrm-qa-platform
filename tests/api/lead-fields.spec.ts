@@ -83,7 +83,7 @@ for (const { field, value } of identifying) {
   });
 }
 
-test('LEAD-05.2: other fields do not replace a name, email address, phone number or account name', async ({
+test('LEAD-05.2: a new lead with other fields but no name, email, phone or account name is refused', async ({
   actAs,
   api,
 }) => {
@@ -169,7 +169,7 @@ test('LEAD-07.1: an international number is saved without its spaces and punctua
   }
 });
 
-test('LEAD-07.2: other formats, 9 or 11 digits after +1, abc and a final x are refused', async ({
+test('LEAD-07.2: numbers without +, 9 or 11 digits after +1, +1 alone, abc and a final x are refused', async ({
   actAs,
   api,
   uniqueName,
@@ -343,7 +343,7 @@ test('LEAD-10.2: one entry is primary when a request marks none or two', async (
   }
 });
 
-test('LEAD-10.3: a lead takes up to 10 addresses and numbers, and every entry is checked', async ({
+test('LEAD-10.3: a lead takes up to 10 addresses and numbers, and an invalid second one is refused', async ({
   actAs,
   api,
   uniqueName,

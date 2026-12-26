@@ -88,7 +88,7 @@ EspoCRM also accepts an email address, a phone number or an account name in plac
 
 | | |
 |---|---|
-| Requirement | A new lead with only a first name, a last name, an email address, a phone number or an account name is saved. A request that creates a lead and leaves all of these out is refused. |
+| Requirement | A new lead with only a first name, a last name, an email address, a phone number or an account name is saved. The request of LEAD-05.2, which sends none of these, is refused. |
 | Design technique | Equivalence classes: each identifying field alone, and none of them |
 | Type | Automated, API and UI |
 | Status | Runs in CI |
@@ -206,7 +206,7 @@ The names of a lead are [L5](#l5-name-length-limits). **Negative input** other t
 
 | | |
 |---|---|
-| Requirement | Do Not Call, website, address and description are saved as sent through the API. An invalid website is refused, and so are `<`, `>` and `=` in the city, state, country and postal code. |
+| Requirement | The values of LEAD-12.1 for Do Not Call, website, address and description are saved as sent through the API. The websites of LEAD-12.2 are refused, and so are `<`, `>` and `=` in the city, state, country and postal code. |
 | Design technique | Equivalence classes: valid values, invalid websites and characters |
 | Type | Automated, API and UI |
 | Status | Runs in CI |
