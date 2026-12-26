@@ -83,6 +83,9 @@ const definitions = {
 
 export type ExtraRole = keyof typeof definitions;
 
+/** A portal role without any rights. EspoCRM writes its configuration for each new one, so tests share it. */
+const portalRole = 'emptyPortalRole';
+
 const rolesFile = path.join(authDir, 'extra-roles.json');
 
 /** For the setup project: creates every role and saves the IDs. */
@@ -92,13 +95,19 @@ export async function createExtraRoles(admin: APIRequestContext): Promise<void> 
   for (const [name, definition] of Object.entries(definitions)) {
     ids[name] = (await createRecord(admin, 'Role', { name: `${name} ${run}`, ...definition })).id;
   }
+  ids[portalRole] = (await createRecord(admin, 'PortalRole', { name: `${portalRole} ${run}`, data: {} })).id;
   mkdirSync(authDir, { recursive: true });
   writeFileSync(rolesFile, JSON.stringify(ids, null, 2));
 }
 
 /** The ID of a role, as created by the last run of the setup project. */
-export function extraRoleId(name: ExtraRole): string {
-  let ids: Partial<Record<ExtraRole, string>> = {};
+export const extraRoleId = (name: ExtraRole): string => savedId(name);
+
+/** The ID of the portal role without any rights. */
+export const emptyPortalRoleId = (): string => savedId(portalRole);
+
+function savedId(name: string): string {
+  let ids: Partial<Record<string, string>> = {};
   try {
     ids = JSON.parse(readFileSync(rolesFile, 'utf8')) as typeof ids;
   } catch {

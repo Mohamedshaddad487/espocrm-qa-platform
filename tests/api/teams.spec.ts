@@ -4,6 +4,7 @@ import { extraRoleId, type ExtraRole } from '../../src/extra-roles';
 import { expect } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
 import { expectInvalid, idsStarting, ok, read, test } from './rest-support';
+import { createPlainPortalUser } from './user-support';
 
 const createTeam = (admin: APIRequestContext, data: Record<string, unknown> = {}) =>
   createRecord(admin, 'Team', { name: `Team ${randomSuffix()}`, ...data });
@@ -97,7 +98,7 @@ test('ADM-07.1: a member gets one of the positions of the team or none', async (
   }
 });
 
-test('ADM-07.2: only an administrator sets a position', async ({ admin, apiAs, createPortalUser, createUser }) => {
+test('ADM-07.2: only an administrator sets a position', async ({ admin, apiAs, createUser }) => {
   const team = await createTeam(admin, { positionList: ['Lead', 'Member'] });
   const user = await createUser({ rolesIds: [extraRoleId('userAndTeamReader')], teamsIds: [team.id] });
   const path = `Team/${team.id}/userPosition`;
@@ -105,7 +106,7 @@ test('ADM-07.2: only an administrator sets a position', async ({ admin, apiAs, c
   await ok(await member.get(`Team/${team.id}`));
 
   const data = { id: user.id, position: 'Lead' };
-  for (const sender of [member, await apiAs(await createPortalUser({}))]) {
+  for (const sender of [member, await apiAs(await createPlainPortalUser(admin))]) {
     await expect(await sender.put(path, { data })).toHaveStatus(403);
   }
   expect((await read(admin, `User/${user.id}`)).teamsColumns).toEqual({ [team.id]: { role: null } });

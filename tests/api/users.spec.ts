@@ -8,10 +8,12 @@ import { expectNewPassword, expectOldPassword } from '../../src/passwords';
 import { test as adminTest } from '../../src/temporary-admins';
 import { expectInvalid, idsStarting, ok, read, test as restTest } from './rest-support';
 import {
+  createPlainPortalUser,
   createTeams,
   expectEveryFieldRefused,
   expectOnlyOwnFieldsSaved,
   newValues,
+  readUser,
   sortedIds,
 } from './user-support';
 
@@ -115,10 +117,10 @@ test('ADM-01.5: only an administrator can create a User', { tag: '@critical' }, 
   admin,
   apiAs,
   createAdmin,
-  createPortalUser,
+  removeIfCreated,
 }) => {
   const { api: regular } = await actAs('userAndTeamReader');
-  const portal = await apiAs(await createPortalUser({}));
+  const portal = await apiAs(await createPlainPortalUser(admin));
   const suffix = randomSuffix();
   const data = { userName: `adm.${suffix}`, lastName: suffix };
   // The User may read Users, so the refusal is about creating one.
@@ -126,7 +128,8 @@ test('ADM-01.5: only an administrator can create a User', { tag: '@critical' }, 
 
   for (const sender of [regular, portal]) {
     for (const type of ['regular', 'admin']) {
-      await expect(await sender.post('User', { data: { ...data, type } })).toHaveStatus(403);
+      const answer = await removeIfCreated(await sender.post('User', { data: { ...data, type } }));
+      await expect(answer).toHaveStatus(403);
     }
   }
   expect(await idsStarting(admin, 'User', 'lastName', suffix)).toEqual([]);
@@ -136,14 +139,14 @@ test('ADM-01.5: only an administrator can create a User', { tag: '@critical' }, 
 });
 
 test('ADM-02.1: regular Users, administrators and portal Users get in only where they belong', async ({
+  admin,
   apiAs,
   createAdmin,
-  createPortalUser,
   createUser,
 }) => {
   const regular = await createUser();
   const administrator = await createAdmin();
-  const portal = await createPortalUser({});
+  const portal = await createPlainPortalUser(admin);
 
   // Roles can be read only by administrators.
   await expect(await (await apiAs(administrator)).get('Role?maxSize=1')).toHaveStatus(200);
@@ -159,15 +162,21 @@ test('ADM-02.1: regular Users, administrators and portal Users get in only where
   }
 });
 
-test('ADM-02.2: a User cannot get a type that is internal or unknown', async ({ admin, createUser }) => {
+test('ADM-02.2: a User cannot get a type that is internal or unknown', async ({
+  admin,
+  createUser,
+  removeAfterTest,
+  removeIfCreated,
+}) => {
   const suffix = randomSuffix();
   const user = await createUser();
+  removeAfterTest(user.id);
   const path = `User/${user.id}`;
   const before = await read(admin, path);
 
   for (const [type, status] of [['system', 403], ['super-admin', 403], ['manager', 400], ['Admin', 400]] as const) {
     const data = { userName: `adm.${suffix}`, lastName: suffix, type };
-    await expect(await admin.post('User', { data })).toHaveStatus(status);
+    await expect(await removeIfCreated(await admin.post('User', { data }))).toHaveStatus(status);
     await expect(await admin.put(path, { data: { type } })).toHaveStatus(status);
   }
   expect(await read(admin, path)).toEqual(before);
@@ -194,7 +203,6 @@ test('ADM-02.3: a change of the type gives and takes the rights of an administra
 test('ADM-04.1: a User with the right changes only their profile, not their rights', { tag: '@critical' }, async ({
   admin,
   apiAs,
-  createPortalUser,
   createUser,
   removeAfterTest,
 }) => {
@@ -202,7 +210,7 @@ test('ADM-04.1: a User with the right changes only their profile, not their righ
   const user = await createUser({ rolesIds: [extraRoleId('ownUser')], ...teams });
   // For the case that EspoCRM lets the User become an administrator.
   removeAfterTest(user.id);
-  const values = await newValues(admin, teams, (await createPortalUser({})).id);
+  const values = await newValues(admin, teams);
 
   const api = await apiAs(user);
   await expectOnlyOwnFieldsSaved(api, admin, user.id, values);
@@ -214,14 +222,13 @@ test('ADM-04.1: a User with the right changes only their profile, not their righ
 test('ADM-04.2: a User without the right changes nothing on their record', { tag: '@critical' }, async ({
   admin,
   apiAs,
-  createPortalUser,
   createUser,
   removeAfterTest,
 }) => {
   const teams = await createTeams(admin);
   const user = await createUser({ rolesIds: [extraRoleId('ownUserReadOnly')], ...teams });
   removeAfterTest(user.id);
-  const values = await newValues(admin, teams, (await createPortalUser({})).id);
+  const values = await newValues(admin, teams);
   const api = await apiAs(user);
   await expect(await api.get(`User/${user.id}`)).toHaveStatus(200);
 
@@ -232,15 +239,14 @@ test('ADM-04.3: nobody but an administrator changes the record of another User',
   actAs,
   admin,
   apiAs,
-  createPortalUser,
   createUser,
   removeAfterTest,
 }) => {
   const teams = await createTeams(admin);
   const target = await createUser(teams);
   removeAfterTest(target.id);
-  const portalUser = await createPortalUser({});
-  const values = await newValues(admin, teams, portalUser.id);
+  const portalUser = await createPlainPortalUser(admin);
+  const values = await newValues(admin, teams);
   const { api, user } = await actAs('userAndTeamReader');
   // The User may read the record and edit their own, so the refusals are about the record of another User.
   await expect(await api.get(`User/${target.id}`)).toHaveStatus(200);
@@ -253,12 +259,11 @@ test('ADM-04.3: nobody but an administrator changes the record of another User',
 test('ADM-04.4: a portal User changes nothing on their record', { tag: '@critical' }, async ({
   admin,
   apiAs,
-  createPortalUser,
   removeAfterTest,
 }) => {
-  const user = await createPortalUser({});
+  const user = await createPlainPortalUser(admin);
   removeAfterTest(user.id);
-  const values = await newValues(admin, await createTeams(admin), (await createPortalUser({})).id);
+  const values = await newValues(admin, await createTeams(admin));
   const api = await apiAs(user);
   await expect(await api.get(`User/${user.id}`)).toHaveStatus(200);
 
@@ -267,15 +272,14 @@ test('ADM-04.4: a portal User changes nothing on their record', { tag: '@critica
 
 test('ADM-04.5: the administrator changes every field of another User', async ({
   admin,
-  createPortalUser,
   createUser,
   removeAfterTest,
 }) => {
   const teams = await createTeams(admin);
   const user = await createUser(teams);
   removeAfterTest(user.id);
-  const portalUser = await createPortalUser({});
-  const values = await newValues(admin, teams, (await createPortalUser({})).id);
+  const portalUser = await createPlainPortalUser(admin);
+  const values = await newValues(admin, teams);
 
   const { password, type, portalsIds, portalRolesIds, ...others } = values;
   await ok(await admin.put(`User/${user.id}`, { data: { password } }));
@@ -307,6 +311,38 @@ test('ADM-04.6: administrators cannot make themselves inactive or change their o
   const data = { isActive: false, type: 'regular' };
   await ok(await admin.put(path, { data }));
   expect(await read(admin, path)).toMatchObject(data);
+});
+
+test('ADM-04.10: a User gets no role or team through the links of a record', { tag: '@critical' }, async ({
+  admin,
+  apiAs,
+  createUser,
+}) => {
+  const [team, own] = (await createTeams(admin)).teamsIds as [string, string];
+  const roles = [extraRoleId('userAndTeamReader')];
+  const user = await createUser({ rolesIds: roles, teamsIds: [own] });
+  const api = await apiAs(user);
+  const roleId = extraRoleId('accountFull');
+  const before = await readUser(admin, user.id);
+  // The User may edit their record and read the team.
+  await ok(await api.get(`Team/${team}`));
+
+  for (const [path, id] of [
+    [`User/${user.id}/roles`, roleId],
+    [`User/${user.id}/teams`, team],
+    [`Role/${roleId}/users`, user.id],
+    [`Team/${team}/users`, user.id],
+  ] as const) {
+    await expect(await api.post(path, { data: { id } })).toHaveStatus(403);
+    expect(await readUser(admin, user.id), path).toEqual(before);
+  }
+  await expect(await api.get('Account?maxSize=1')).toHaveStatus(403);
+
+  // The administrator gives both, on the record: the first three links are read-only for everyone.
+  const data = { rolesIds: [...roles, roleId], teamsIds: [own, team] };
+  await ok(await admin.put(`User/${user.id}`, { data }));
+  expect(sortedIds(await read(admin, `User/${user.id}`))).toMatchObject(sortedIds(data));
+  await ok(await api.get('Account?maxSize=1'));
 });
 
 test('ADM-05.1: a deleted User is out at once, and their records stay', { tag: '@critical' }, async ({
@@ -358,12 +394,11 @@ test('ADM-05.3: other Users cannot delete a User, nor themselves', { tag: '@crit
   actAs,
   admin,
   apiAs,
-  createPortalUser,
   createUser,
 }) => {
   const target = await createUser();
   const { api: regular, user } = await actAs('userAndTeamReader');
-  const portalUser = await createPortalUser({});
+  const portalUser = await createPlainPortalUser(admin);
   const portal = await apiAs(portalUser);
   await ok(await regular.get(`User/${target.id}`));
 

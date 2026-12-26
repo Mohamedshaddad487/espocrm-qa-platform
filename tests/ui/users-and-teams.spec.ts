@@ -11,6 +11,7 @@ import { TeamPage } from '../../src/pages/team-page';
 import { UserPage } from '../../src/pages/user-page';
 import { test as adminTest } from '../../src/temporary-admins';
 import { idsStarting, read, test as restTest } from '../api/rest-support';
+import { createPortal } from '../api/user-support';
 
 const test = mergeTests(restTest, adminTest);
 const savedId = (url: string) => /\/view\/(\w+)$/.exec(url)![1]!;
@@ -58,7 +59,7 @@ test('ADM-02.4: the form offers regular Users and administrators, and saves the 
   admin,
   createAdmin,
   pageAs,
-  removeAfterTest,
+  removeIfCreated,
 }) => {
   const page = await pageAs(await createAdmin());
   const userPage = new UserPage(page);
@@ -74,19 +75,17 @@ test('ADM-02.4: the form offers regular Users and administrators, and saves the 
 
   const answer = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/User'));
   await userPage.saveButton.click();
-  const { id } = (await (await answer).json()) as { id: string };
-  removeAfterTest(id);
-  await expect(page).toHaveURL(new RegExp(`#User/view/${id}$`));
-  expect((await read(admin, `User/${id}`)).type).toBe('admin');
+  expect((await removeIfCreated(await answer)).status()).toBe(200);
+  await expect(page).toHaveURL(/#User\/view\/\w+$/);
+  expect((await read(admin, `User/${savedId(page.url())}`)).type).toBe('admin');
 });
 
 test('ADM-02.5: the administrator creates a portal User on the page for portal Users', async ({
   admin,
   createAdmin,
-  createPortalUser,
   pageAs,
 }) => {
-  const { portalId } = await createPortalUser({});
+  const portalId = await createPortal(admin);
   const portal = await read(admin, `Portal/${portalId}`);
   const page = await pageAs(await createAdmin());
   const userPage = new UserPage(page);

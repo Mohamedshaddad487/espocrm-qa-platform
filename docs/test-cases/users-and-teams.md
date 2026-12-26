@@ -5,11 +5,14 @@ Users with their types, access info email and own profile, and teams with their 
 **Rules for all cases:**
 
 - **Data:** every test creates its own Users, teams and records. Roles come from [`extra-roles.ts`](../../src/extra-roles.ts). The shared Users, the shared teams, the API User and the built-in administrator are never changed.
-- **Administrators:** a test that creates one, or that could turn a User into one, deletes the User afterwards, also when it failed, and checks that. The fixtures are in [`temporary-admins.ts`](../../src/temporary-admins.ts).
-- **Controls:** every refusal has a control that shows that the same request works for someone else or with another value, and a check that nothing changed or was saved.
-- **Tests in `tests/settings`:** EspoCRM writes its configuration when a team gets or loses a member through the team, changes its roles or is deleted, and when an API User is created. The access info email needs an outgoing address, which is a setting. Cases with these steps run there, one at a time, and have no `@critical` tag for that reason.
+- **Administrators:** a test that creates one, or that could turn a User into one, deletes the User afterwards, also when it failed, and checks that. The same holds for a User whom EspoCRM should have refused. The fixtures are in [`temporary-admins.ts`](../../src/temporary-admins.ts).
+- **Controls:** every refusal has a control that shows that the same request works for someone else or with another value, and a check that nothing changed or was saved. Where every field of a User is refused (ADM-04.2 to ADM-04.4), the control is only the title, sent by the administrator. ADM-04.5 shows that the administrator can change every field to such values.
+- **Tests in `tests/settings`:** EspoCRM writes its configuration when a team gets or loses a member through the team, changes its roles or is deleted, when an API User is created, and when a role or a portal role is saved. The access info email needs an outgoing address, which is a setting. Cases with these steps run in `tests/settings`, one at a time, and have no `@critical` tag for that reason. The parallel cases use the roles that `setup` creates, and portal Users without a portal role.
 
 [UserEntity]: https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/entityDefs/User.json
+[UserAcl]: https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/metadata/entityAcl/User.json
+[UserMassDelete]: https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/MassAction/User/MassDelete.php
+[TeamMassDelete]: https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/MassAction/Team/MassDelete.php
 [UserName]: https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Classes/FieldValidators/User/UserName/Valid.php
 [UserNameView]: https://github.com/espocrm/espocrm/blob/10.1.8/client/src/views/user/fields/user-name.js
 [UserLabels]: https://github.com/espocrm/espocrm/blob/10.1.8/application/Espo/Resources/i18n/en_US/User.json
@@ -40,7 +43,7 @@ Users with their types, access info email and own profile, and teams with their 
 
 This table and the lists in [`user-support.ts`](../../tests/api/user-support.ts) say the same. The tests send every field on its own.
 
-| Who sends the request | Profile: salutation, first and last name, title, phone number | Everything else (list below) | Case |
+| Who sends the request | Profile: salutation, first and last name, title, phone number, avatar | Everything else (list below) | Case |
 |---|---|---|---|
 | Administrator, on another User | Saved | Saved | ADM-04.5 |
 | Administrator, on their own record | Title checked: saved | Type and `isActive` checked: ignored | ADM-04.6 |
@@ -52,11 +55,14 @@ This table and the lists in [`user-support.ts`](../../tests/api/user-support.ts)
 | API User with the edit right, on their own record | Saved | Ignored | ADM-04.9 |
 | API User, on another User | Refused | Not sent: the title alone is refused | ADM-04.9 |
 
-- **Everything else:** password, user name, email address, gender, avatar colour, roles, teams, default team, contact, accounts, working time calendar, layout set, dashboard template, authentication method, `isActive`, type, portals and portal roles.
+- **Everything else:** password, user name, email address, gender, avatar colour, roles, teams, position in a team, default team, contact, accounts, working time calendar, layout set, dashboard template, authentication method, `isActive`, type, portals and portal roles.
 - **Saved:** 200, and the administrator reads the new value.
 - **Ignored:** 200 without an error, and the administrator reads the old value.
 - **Refused:** 403, and nothing changed.
-- **Portals and portal roles** are kept only for a portal User, also when the administrator sends them.
+- **Avatar:** the image must be one that the sender may read, such as their own upload.
+- **Gender and avatar colour** are ignored unless a role allows the field. The roles of these tests do not.
+- **Portals and portal roles** are kept only for a portal User, also when the administrator sends them. So for a regular User and an API User, "ignored" says nothing about their rights here. The refusals do, and so does ADM-04.5 for a portal User.
+- **Links:** roles and teams cannot be added through the links of a record either: ADM-04.10.
 - Users change their own password in another way, with the current one: [AUTH-12](passwords.md#auth-12-change-own-password).
 
 ## ADM-01: Create, edit and deactivate a user
@@ -77,7 +83,7 @@ This table and the lists in [`user-support.ts`](../../tests/api/user-support.ts)
 | ADM-01.5 | Roles | A regular User who may read Users, and a portal User, create a regular User and an administrator. Then an administrator creates one. | 403 four times and nothing is saved, then 200 | [Access to Users][UserAccess] |
 | ADM-01.6 | Happy path, negative | In the UI, save an empty form, then use a taken user name, then one with capitals and a space. Make the User inactive. | "User Name is required" and "Last Name is required", and nothing is sent. "User Name already exists". The form changes capitals into small letters and the space into `_`. Then the User is inactive. | [User name in the form][UserNameView]; messages observed |
 
-The form requires a last name, the API does not. Only the form is checked for this. Two user names cannot differ only in capitals, because capitals are refused. That an inactive User cannot log in is [AUTH-05](sessions.md#auth-05-inactive-and-unknown-users).
+The form requires a last name. The API leaves this check out, as the [User fields][UserEntity] say (`suppressValidationList`), so there is no case for it. Two user names cannot differ only in capitals, because capitals are refused. That an inactive User cannot log in is [AUTH-05](sessions.md#auth-05-inactive-and-unknown-users).
 
 **Boundaries:** ADM-01.2.
 
@@ -142,17 +148,20 @@ All of them are in `tests/settings`, because they set the outgoing address of th
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| ADM-04.1 | Roles, security | A User with the edit right sends every field of their own record, one at a time | The profile is saved. The rest is ignored: the old password still works and the User is no administrator. | [Access to fields][Acl] |
+| ADM-04.1 | Roles, security | A User with the edit right sends every field of their own record, one at a time | The profile is saved. The rest is ignored: the old password still works and the User is no administrator. | [Restricted fields][UserAcl]; [access by default][Acl] |
 | ADM-04.2 | Roles, security | A User who may only read their record sends every field | 403 each time and nothing changes | [Roles][]; [access to Users][UserAccess] |
 | ADM-04.3 | Roles, security | A regular User who may read all Users, and a portal User, send every field of another User | 403 each time and nothing changes | [Access to Users][UserAccess] |
 | ADM-04.4 | Roles, security | A portal User sends every field of their own record | 403 each time and nothing changes | [Portal access][AclPortal] |
 | ADM-04.5 | Happy path | The administrator changes every field of a regular User, and the portals and portal roles of a portal User | Each value is read back, and the new password works | [User fields][UserEntity] |
-| ADM-04.6 | Negative | An administrator sends inactive, the type `regular` and a title for their own record. Then another administrator sends the first two. | Only the title is saved. Then the other two are saved. | Observed; [access to Users][UserAccess] |
-| ADM-04.7 | Roles | In the UI, a User with the edit right opens the form of their record, changes the first name and title and saves | The profile has inputs. The other fields are only shown. The changes are saved. | [Access to fields][Acl] |
+| ADM-04.6 | Negative | An administrator sends inactive, the type `regular` and a title for their own record. Then another administrator sends the first two. | Only the title is saved. Then the other two are saved. | [Update of a User][UserService] |
+| ADM-04.7 | Roles | In the UI, a User with the edit right opens the form of their record, changes the first name and title and saves | First name, title and phone number have inputs. User name, email address, type, teams, default team, roles and working time calendar are only shown, and the box for active is disabled. There is no password. The changes are saved. | [Restricted fields][UserAcl]; [access by default][Acl] |
 | ADM-04.8 | Roles | In the UI, a User without the edit right opens their page and the address of the form | No **Edit**. The form answers "You don't have access to this area." | [Roles][]; message observed |
-| ADM-04.9 | Roles | An API User with the edit right sends every field of their own record, then the title of another User | As ADM-04.1. For the other User 403, and nothing changes. | [Access to fields][Acl] |
+| ADM-04.9 | Roles | An API User with the edit right sends every field of their own record, then the title of another User | As ADM-04.1. For the other User 403, and nothing changes. The administrator then makes the API User a regular one, because only so the password can be tried: the old one works. | [Restricted fields][UserAcl]; [access by default][Acl] |
+| ADM-04.10 | Roles, security | A User who may edit their record and read teams adds a role and a team to it through the links of the User, the role and the team. Then the administrator sets both on the record of the User. | 403 four times. The record is unchanged and accounts stay closed. Then both are saved and accounts are open. | [Links of a User][UserEntity]; [restricted links][UserAcl]; status observed |
 
 ADM-04.9 is in `tests/settings`, because creating an API User writes the configuration.
+
+In ADM-04.10, the links from the User to roles and teams, and from the role to its Users, are read-only for everyone: the administrator gets 403 too. So the control sets the same role and team on the record. For the link from the team, the control with the same request is ADM-06.5.
 
 **Boundaries:** the lengths are in ADM-01.2.
 
@@ -170,7 +179,7 @@ ADM-04.9 is in `tests/settings`, because creating an API User writes the configu
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | ADM-05.1 | Happy path | Delete a User who is logged in and has an account | The session and a new login give 401, the record of the User 404. The account stays unchanged and keeps the ID of the User, without the name. | Observed |
-| ADM-05.2 | Negative, security | An administrator of the test deletes themselves: alone, and in a mass action together with another User. Then only the other User, and another administrator deletes them. | 403 twice, and both Users stay. Then both are deleted. | [Check before deleting][UserDelete] |
+| ADM-05.2 | Negative, security | An administrator of the test deletes themselves: alone, and in a mass action together with another User. Then only the other User, and another administrator deletes them. | 403 twice, and both Users stay. Then both are deleted. | [Check before deleting][UserDelete]; [mass action][UserMassDelete] |
 | ADM-05.3 | Roles, security | A regular User who may read Users, and a portal User, delete another User and themselves | 403 four times and nobody is deleted. The administrator can delete that User. | [Access to Users][UserAccess] |
 | ADM-05.4 | Roles | An API User creates a User, deletes another one and themselves | 403 each time and nothing changes. The administrator can do the first two. | [Access to Users][UserAccess] |
 | ADM-05.5 | Happy path | In the UI, the administrator chooses **Remove** on the page of a User and confirms | The list opens and the User is deleted | Observed |
@@ -218,7 +227,7 @@ ADM-06.4 and ADM-06.5 are in `tests/settings`, because the change of a member or
 |---|---|---|---|---|
 | ADM-07.1 | Happy path, negative | On the team, give a member each position, none, and then an unknown one, one in small letters, one of another team, an empty one and a number | The first are saved, for this team only. The others answer 400 and the position stays. | [Setting a position][Position] |
 | ADM-07.2 | Roles | A member who may read the team, and a portal User, set the position. Then the administrator. | 403 twice and no change, then saved | [Setting a position][Position] |
-| ADM-07.3 | Negative | Delete a team with two members, with only an inactive one, together with an empty team in a mass action, and without members | 409 twice. The mass action deletes only the empty team. Without members the team is deleted. | [Check before deleting][TeamDelete] |
+| ADM-07.3 | Negative | Delete a team with two members, with only an inactive one, together with an empty team in a mass action, and without members | 409 twice. The mass action deletes only the empty team. Without members the team is deleted. | [Check before deleting][TeamDelete]; [mass action][TeamMassDelete] |
 | ADM-07.4 | Negative | Add a portal User through the team and on the record of the User. Then add a regular User. | 403, then ignored: the team has no member. The regular User becomes one. | [Check of a member][TeamLink]; ignored observed |
 | ADM-07.5 | Happy path | In the UI, open **Change Position** of a member on the page of the team and choose one | The list has an empty value and the positions of the team. The choice is saved and shown. | [Setting a position][Position] |
 | ADM-07.6 | Negative, happy path | In the UI, remove a team with a member. Then unlink the member and remove the team. | "Cannot remove the team as it has users.", and the team stays. Then it is removed. | [Check before deleting][TeamDelete] |

@@ -11,7 +11,7 @@ import { UserPage } from '../../src/pages/user-page';
 import { hoursUntilRemoval, receivedLink, requestId } from '../../src/password-links';
 import { test as adminTest } from '../../src/temporary-admins';
 import { idsStarting, ok, read, test as restTest } from '../api/rest-support';
-import { createTeams, expectOnlyOwnFieldsSaved, newValues, type Teams } from '../api/user-support';
+import { createPortal, createTeams, expectOnlyOwnFieldsSaved, newValues, type Teams } from '../api/user-support';
 
 interface ApiUser {
   id: string;
@@ -71,14 +71,17 @@ test('ADM-02.7: the administrator creates an API User in the UI', async ({ page,
 test('ADM-04.9: an API User with the right changes only their profile, not their rights', async ({
   admin,
   createApiUser,
-  createPortalUser,
   createUser,
   removeAfterTest,
 }) => {
   const teams: Teams = await createTeams(admin);
-  const { id, api } = await createApiUser({ rolesIds: [extraRoleId('userAndTeamReader')], ...teams });
+  const { id, userName, api } = await createApiUser({
+    rolesIds: [extraRoleId('userAndTeamReader')],
+    password: env.userPassword,
+    ...teams,
+  });
   removeAfterTest(id);
-  const values = await newValues(admin, teams, (await createPortalUser({})).id);
+  const values = await newValues(admin, teams);
   // The User already has the method `ApiKey`.
   await expectOnlyOwnFieldsSaved(api, admin, id, { ...values, authMethod: 'Hmac' });
   await expect(await api.get('App/user')).toHaveStatus(200);
@@ -89,12 +92,18 @@ test('ADM-04.9: an API User with the right changes only their profile, not their
   const before = await read(admin, `User/${other.id}`);
   await expect(await api.put(`User/${other.id}`, { data: { title: 'Changed' } })).toHaveStatus(403);
   expect(await read(admin, `User/${other.id}`)).toEqual(before);
+
+  // An API User cannot log in with a password. As a regular User, they still have the old one.
+  await ok(await admin.put(`User/${id}`, { data: { type: 'regular' } }));
+  expect(await logInStatus(userName, String(values.password))).toBe(401);
+  expect(await logInStatus(userName, env.userPassword)).toBe(200);
 });
 
 test('ADM-05.4: an API User cannot create or delete Users, nor delete themselves', async ({
   admin,
   createApiUser,
   createUser,
+  removeIfCreated,
 }) => {
   const { id, api } = await createApiUser({ rolesIds: [extraRoleId('userAndTeamReader')] });
   const other = await createUser();
@@ -102,7 +111,7 @@ test('ADM-05.4: an API User cannot create or delete Users, nor delete themselves
   const data = { userName: `adm.${suffix}`, lastName: suffix };
   await ok(await api.get(`User/${other.id}`));
 
-  await expect(await api.post('User', { data })).toHaveStatus(403);
+  await expect(await removeIfCreated(await api.post('User', { data }))).toHaveStatus(403);
   expect(await idsStarting(admin, 'User', 'lastName', suffix)).toEqual([]);
   for (const target of [other.id, id]) {
     await expect(await api.delete(`User/${target}`)).toHaveStatus(403);
@@ -140,20 +149,21 @@ test.describe('ADM-03: access info email', { tag: '@mail' }, () => {
 
   test.beforeEach(({ admin }) => setUpSystemMail(admin));
 
-  for (const type of ['regular', 'admin', 'portal'] as const) {
+  const noPortals = () => Promise.resolve([]);
+  for (const [type, createPortals] of [
+    ['regular', noPortals],
+    ['admin', noPortals],
+    ['portal', async (admin: APIRequestContext) => [await createPortal(admin)]],
+  ] as const) {
     test(`ADM-03.1: a new User of type ${type} gets a link, sets a password with it once and logs in`, async ({
       admin,
-      createUserOfType,
-      removeAfterTest,
+      removeIfCreated,
     }) => {
-      // A portal User gets in through a portal, so take that of another one.
-      const { id: otherId, portalId } = await createUserOfType(type);
-      removeAfterTest(otherId);
-      const { portalsIds } = await read(admin, `User/${otherId}`);
+      const portalsIds: string[] = await createPortals(admin);
+      const [portalId] = portalsIds;
       const user = newUser();
       const data = { ...user, type, portalsIds, sendAccessInfo: true };
-      const { id } = await ok(await admin.post('User', { data }));
-      removeAfterTest(id);
+      await ok(await removeIfCreated(await admin.post('User', { data })));
       expect(await hoursUntilRemoval(admin)).toBeCloseTo(48, 2);
 
       const link = await receivedLink(user.emailAddress, subjectFor(type));
