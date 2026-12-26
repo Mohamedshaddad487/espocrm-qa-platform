@@ -19,6 +19,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 | Contacts | Create, edit and delete, name parts and their order, several email addresses and phone numbers, the address from an account, and duplicates |
 | Opportunities | The first stage, the probability of each stage, closing and reopening, and the limits of the probability |
 | Search | The text filter of a list, global search, suggested screens, full-text search, phone numbers and the search history |
+| Filters | Filters by field type and date, combined and saved filters, reset, and the search parameters of the REST API with nested conditions |
 | REST API: records | Create, read, update and delete, read-only and restricted fields, linking, error answers, the duplicate check and version headers, paging and attachments |
 | Test environment | The mail server, background jobs, the readiness check, restoring system-wide settings, the test data builders and the check of the coverage matrix |
 
