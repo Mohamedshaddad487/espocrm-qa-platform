@@ -80,7 +80,7 @@ The shared Users act: Salesperson A and B read their team and edit their own rec
 
 | | |
 |---|---|
-| Requirement | A User without access to a scope cannot use it: the API refuses, there is no tab, and a direct link shows an error page |
+| Requirement | A User without access to a scope cannot see or change its records: the API refuses, there is no tab, and a direct link shows an error page |
 | Design technique | Equivalence classes: the scope disabled in a role, not listed in a role, no role at all |
 | Type | Automated, API and UI |
 | Status | Runs in CI |
