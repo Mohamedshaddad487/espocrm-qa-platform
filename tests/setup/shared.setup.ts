@@ -31,6 +31,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
   const salespersonRoleId = await createId('Role', { name: `Salesperson ${run}`, ...salespersonRole });
   const salesManagerRoleId = await createId('Role', { name: `Sales Manager ${run}`, ...salesManagerRole });
   const apiUserRoleId = await createId('Role', { name: `API User ${run}`, ...apiUserRole });
+  const emptyPortalRoleId = await createId('PortalRole', { name: `No access ${run}`, data: {} });
   const mailUserRoleId = await createId('Role', { name: `Mail User ${run}`, ...mailUserRole });
 
   const createSharedUser = (firstName: string, lastName: string, roleId: string, teamId: string) =>
@@ -71,7 +72,7 @@ setup('create shared teams, roles, Users and sessions', async ({ browser }) => {
     await api.dispose();
   }
 
-  saveSharedState({ teamAId, teamBId, apiKey, mailUserRoleId, users, settings });
+  saveSharedState({ teamAId, teamBId, apiKey, mailUserRoleId, emptyPortalRoleId, users, settings });
 
   for (const key of sharedUserKeys) await saveSharedSession(browser, key, users[key].userName);
 });

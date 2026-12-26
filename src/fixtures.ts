@@ -16,7 +16,7 @@ import {
   tokenAuth,
   type EspoRecord,
 } from './api';
-import { createTestUser, requiredFields, type TestUser } from './builders';
+import { createTestUser, requiredFields, type ApiUser, type TestUser } from './builders';
 import { env } from './env';
 import { createMailbox, emailAccountFields, type Mailbox } from './mail';
 import { randomSuffix } from './names';
@@ -62,6 +62,11 @@ interface TestFixtures {
    * tests about more than one type.
    */
   createUserOfType: (type: UserType) => Promise<TestUser>;
+  /**
+   * Creates an API User without a role. EspoCRM writes its configuration for each of them, so create
+   * them only in the `settings` project.
+   */
+  createApiUser: (authMethod: 'ApiKey' | 'Hmac', data?: Record<string, unknown>) => Promise<ApiUser>;
   /**
    * Creates a regular User with a mailbox on the test mail server and an Email Account in EspoCRM
    * that sends from it and fetches to it. Tag the test `@mail`. To fetch, use
@@ -153,12 +158,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     });
   },
 
-  createPortalUser: async ({ admin, createRecord: createSalesRecord, uniqueName }, use) => {
+  createPortalUser: async ({ admin, createRecord: createSalesRecord, shared, uniqueName }, use) => {
     await use(async (access) => {
       const account = await createSalesRecord('Account');
       const contact = await createSalesRecord('Contact', { accountId: account.id });
       const portal = await createRecord(admin, 'Portal', { name: uniqueName('Portal') });
-      const role = await createRecord(admin, 'PortalRole', { name: uniqueName('Portal role'), data: access });
+      const createPortalRole = () =>
+        createRecord(admin, 'PortalRole', { name: uniqueName('Portal role'), data: access });
+      const roleId = Object.keys(access).length === 0 ? shared.emptyPortalRoleId : (await createPortalRole()).id;
       const suffix = randomSuffix();
       const user = await createTestUser(
         admin,
@@ -169,7 +176,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
           contactId: contact.id,
           accountsIds: [account.id],
           portalsIds: [portal.id],
-          portalRolesIds: [role.id],
+          portalRolesIds: [roleId],
         },
         portal.id,
       );
@@ -179,6 +186,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   createUserOfType: async ({ createUser, createPortalUser }, use) => {
     await use((type) => (type === 'portal' ? createPortalUser({}) : createUser({ type })));
+  },
+
+  createApiUser: async ({ admin }, use) => {
+    await use(async (authMethod, data) => {
+      const user = { type: 'api', userName: `api.${randomSuffix()}`, authMethod, ...data };
+      const { id, apiKey, secretKey } = await createRecord(admin, 'User', user);
+      return { id, apiKey: String(apiKey), secretKey: String(secretKey) };
+    });
   },
 
   createMailUser: async ({ apiAs, createUser, shared }, use) => {

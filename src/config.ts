@@ -31,12 +31,21 @@ export function setRecoveryLinkLifetime(lifetime: string | null): Promise<void> 
   return setParameter('passwordRecoveryRequestLifetime', String(lifetime), lifetime === null ? 'auto' : 'string');
 }
 
+/**
+ * Turns off, for all administrators, logging in as another User, or on again as on a new instance.
+ * As with the limit of failed logins, nothing restores it by itself.
+ */
+export function disableLoginAsAnotherUser(disabled: boolean): Promise<void> {
+  return setParameter('authAnotherUserDisabled', disabled ? 'true' : 'null', disabled ? 'bool' : 'auto');
+}
+
 /** Sets a config parameter, and throws if it does not have the value afterwards. */
-async function setParameter(name: string, value: string, type: 'int' | 'string' | 'auto'): Promise<void> {
+async function setParameter(name: string, value: string, type: 'int' | 'string' | 'bool' | 'auto'): Promise<void> {
   await docker(...command, 'config:set', name, value, `--type=${type}`);
   const saved = await docker(...command, 'config:get', name);
   if (saved !== value) throw new Error(`The config parameter ${name} is "${saved}" and not "${value}".`);
   // The web server caches the old configuration for up to two seconds, and a settings change in that
-  // time would write the old value back. This clears the cache, as in scripts/app-reset.mjs.
+  // time would write the old value back. This clears the cache, as in scripts/app-reset.mjs. A page that
+  // is already open can keep its connection to the old cache, so check the effect in a new page.
   await docker(...inApp, 'apache2ctl', 'graceful');
 }

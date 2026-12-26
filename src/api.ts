@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { request, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { env } from './env';
 
@@ -26,6 +27,15 @@ export function apiKeyAuth(apiKey: string): Record<string, string> {
   return { 'X-Api-Key': apiKey };
 }
 
+/**
+ * Headers for one request of an API User with the method HMAC. `path` is relative to the API root,
+ * without a query.
+ */
+export function hmacAuth(apiKey: string, secretKey: string, method: string, path: string): Record<string, string> {
+  const signature = createHmac('sha256', secretKey).update(`${method} /${path}`).digest('hex');
+  return { 'X-Hmac-Authorization': Buffer.from(`${apiKey}:${signature}`).toString('base64') };
+}
+
 /** Headers for the administrator or a regular User, with their password. */
 export function passwordAuth(userName: string, password: string): Record<string, string> {
   return { 'Espo-Authorization': Buffer.from(`${userName}:${password}`).toString('base64') };
@@ -34,6 +44,11 @@ export function passwordAuth(userName: string, password: string): Record<string,
 /** Headers for the administrator or a regular User, with a token from `requestToken`. */
 export function tokenAuth(userName: string, token: string): Record<string, string> {
   return { ...passwordAuth(userName, token), 'Espo-Authorization-By-Token': 'true' };
+}
+
+/** With the headers of an administrator: logs in, or acts in that session, as another User. */
+export function asAnotherUser({ userName }: { userName: string }): Record<string, string> {
+  return { 'X-Another-User': userName };
 }
 
 /** Opens a client for the administrator. */
@@ -53,9 +68,17 @@ export async function requestToken(userName: string, password: string, portalId?
   }
 }
 
-/** Tries to log in through the API with a password, and returns the status: 200, or 401 for a refusal. */
-export async function logInStatus(userName: string, password: string, portalId?: string): Promise<number> {
-  const api = await openApi(passwordAuth(userName, password), portalId);
+/** Tries to log in through the API with a password, and returns the status: 200, or 401 for wrong data. */
+export function logInStatus(userName: string, password: string, portalId?: string): Promise<number> {
+  return accessStatus(passwordAuth(userName, password), portalId);
+}
+
+/**
+ * Sends `GET App/user` with these headers and returns only the status, because the answer can hold a
+ * token. 200 means that EspoCRM lets the sender in.
+ */
+export async function accessStatus(headers: Record<string, string>, portalId?: string): Promise<number> {
+  const api = await openApi(headers, portalId);
   try {
     return (await api.get('App/user')).status();
   } finally {
