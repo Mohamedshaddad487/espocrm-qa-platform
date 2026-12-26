@@ -28,8 +28,6 @@ export class AccountPage extends RecordPage<keyof typeof formFields> {
   readonly nameRequiredMessage: Locator;
   /** Under the shipping address in the form, while only the billing address has a value. */
   readonly copyBillingButton: Locator;
-  /** The warning about existing records that match the new one. */
-  readonly duplicateDialog: Locator;
   /** The suggestions under the address input that has the focus. */
   readonly suggestions: Locator;
 
@@ -38,7 +36,6 @@ export class AccountPage extends RecordPage<keyof typeof formFields> {
     this.createButton = accountPage.getByRole('link', { name: 'Create Account' });
     this.nameRequiredMessage = accountPage.getByText('Name is required', { exact: true });
     this.copyBillingButton = accountPage.getByRole('button', { name: 'Copy Billing' });
-    this.duplicateDialog = accountPage.getByRole('dialog').filter({ hasText: 'might already exist' });
     this.suggestions = accountPage.locator('.autocomplete-suggestion:visible');
   }
 

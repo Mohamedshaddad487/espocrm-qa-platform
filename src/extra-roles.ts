@@ -32,6 +32,11 @@ const definitions = {
   accountReader: role({ Account: all }),
   caseFull: role({ Case: full }),
   accountOwnReader: role({ Account: own }),
+  contactFull: role({ Contact: full }),
+  contactEditor: role({ Contact: editor }),
+  contactChangesOwn: role({ Contact: { create: 'yes', read: 'all', edit: 'own', delete: 'own' } }),
+  contactCreatorOwn: role({ Contact: { create: 'yes', read: 'own' } }),
+  contactEditorAccountReader: role({ Contact: editor, Account: all }),
   accountAndContactReader: role({ Account: all, Contact: all }),
   /** The website can be read but not changed, and the SIC code is hidden. */
   restrictedFields: {
