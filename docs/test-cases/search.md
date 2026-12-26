@@ -5,7 +5,7 @@ The text filter of a list, global search in the top bar, the screens that it sug
 **Rules for all cases:**
 
 - **Data:** every test creates its own records and searches for words and numbers that only they hold.
-- **Hidden records:** Salesperson A reads the records of team A. A record of team B with the same word or number must not be found. A record of team A in the same query is the control, and the API User or the administrator sees both.
+- **Hidden records:** Salesperson A reads the records of team A. A record of team B with the same word or number must not be found. A record of team A in the same query or list is the control. LIST-01.4, 02.3, 04.3 and 05.4 also show that the API User or the administrator finds the other record.
 - **Settings:** cases that change a setting or turn on full-text search are in `tests/settings`. The setting is restored after each test. Full-text search for accounts is turned off again, with a rebuild, also when the test fails.
 
 [TextDocs]: https://docs.espocrm.com/user-guide/text-search/#list-view-text-search
@@ -139,12 +139,12 @@ Accounts have full-text search off on a new instance, so these cases turn it on 
 
 | | |
 |---|---|
-| Requirement | The browser keeps the text searches of each list and suggests them. A User can turn this off in the Preferences. |
+| Requirement | EspoCRM keeps the text searches of each list and suggests them. A User can turn this off in the Preferences. |
 | Design technique | State transition: on, off, on; boundary values of the number of suggestions |
 | Type | Automated, UI |
 | Status | Runs in CI |
 
-Every case uses a new User with a browser of its own.
+Every case uses a new User and starts without earlier searches.
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
@@ -154,6 +154,6 @@ Every case uses a new User with a browser of its own.
 | LIST-06.4 | Happy path | Remove one suggestion, then reload | Only the other one is suggested | [Remove][SearchView] |
 | LIST-06.5 | Negative | Search, turn on "Disable text filter storing" in the Preferences, search again, then turn it off | While it is on, nothing is suggested. After it is off, the first search is suggested and the second is not. | [Turning it off][TextDocs]; [not stored][SearchView] |
 
-**Boundaries:** LIST-06.3. EspoCRM keeps up to 100 searches for each list; no case makes 101.
+**Boundaries:** LIST-06.3. EspoCRM keeps up to 100 searches for each list. No case makes 101, because at most seven are ever shown, so the limit cannot be seen without removing them one by one.
 
-**Roles:** the history belongs to the browser, not to a role, so the cases use a regular User and there is no case that compares roles.
+**Roles:** the history is not a permission of a role, so the cases use a regular User.

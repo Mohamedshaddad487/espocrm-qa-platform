@@ -58,7 +58,7 @@ test('LIST-01.3: the text filter searches only the configured fields', async ({ 
   expect(await textSearch(user, 'Account', inDescription, [id])).toEqual([]);
 });
 
-test('LIST-01.4: the text filter does not show a record that the User may not read', async ({
+test('LIST-01.4: the text filter does not show a record that the User may not read', { tag: '@critical' }, async ({
   api,
   apiAs,
   createRecord,
@@ -76,6 +76,7 @@ test('LIST-01.4: the text filter does not show a record that the User may not re
   }
   // Naming the hidden record does not show it either.
   expect(await textSearch(user, 'Account', `${token} B`, among)).toEqual([]);
+  expect(await textSearch(api, 'Account', `${token} B`, among)).toEqual([hidden.id]);
   expect(await textSearch(api, 'Account', token, among)).toEqual(idsOf(visible, hidden));
 });
 
@@ -117,7 +118,7 @@ test('LIST-02.2: global search searches only the configured record types', async
   expect(await globalIds(await apiAs('salespersonA'), token)).toEqual([account.id]);
 });
 
-test('LIST-02.3: global search does not show records that the User may not read', async ({
+test('LIST-02.3: global search does not show records that the User may not read', { tag: '@critical' }, async ({
   api,
   apiAs,
   createRecord,
@@ -142,7 +143,7 @@ test('LIST-02.3: global search does not show records that the User may not read'
   expect(await globalIds(api, token)).toEqual(idsOf(...visible, ...hidden));
 });
 
-test('LIST-02.4: global search leaves out a record type that the User may not read at all', async ({
+test('LIST-02.4: global search leaves out a record type that the User may not read at all', { tag: '@critical' }, async ({
   api,
   apiAs,
   createRecord,
@@ -246,7 +247,7 @@ test('LIST-05.3: a part of a number is found from its start, and elsewhere with 
   expect(await textSearch(user, 'Contact', `x${number.slice(2)}`, [id])).toEqual([]);
 });
 
-test('LIST-05.4: a number search does not show a record that the User may not read', async ({
+test('LIST-05.4: a number search does not show a record that the User may not read', { tag: '@critical' }, async ({
   api,
   apiAs,
   createRecord,

@@ -9,7 +9,7 @@ import { phones } from '../api/rest-support';
 /** A word that only the records of one test hold. */
 const word = () => `zs${randomSuffix()}`;
 
-test('LIST-01.5: the search box of a list shows only the records that the User may read', async ({
+test('LIST-01.5: the search box of a list shows only the records that the User may read', { tag: '@critical' }, async ({
   pageAs,
   createRecord,
   shared,
@@ -17,6 +17,7 @@ test('LIST-01.5: the search box of a list shows only the records that the User m
   const token = word();
   const visible = await createRecord('Account', { name: `${token} own`, teamsIds: [shared.teamAId] });
   await createRecord('Account', { name: `${token} other`, teamsIds: [shared.teamBId] });
+  await createRecord('Account', { name: word(), teamsIds: [shared.teamAId] });
   const page = await pageAs('salespersonA');
   const list = new ListPage(page, 'Account');
 
@@ -25,7 +26,7 @@ test('LIST-01.5: the search box of a list shows only the records that the User m
   await expect(list.listedNames).toHaveText([visible.name]);
 });
 
-test('LIST-02.7: global search in the top bar shows the type and status of each record', async ({
+test('LIST-02.7: global search in the top bar shows the type and status of each record', { tag: '@critical' }, async ({
   pageAs,
   createRecord,
   shared,
@@ -33,7 +34,7 @@ test('LIST-02.7: global search in the top bar shows the type and status of each 
   const token = word();
   const teamsIds = [shared.teamAId];
   const account = await createRecord('Account', { name: `${token} account`, teamsIds });
-  const lead = await createRecord('Lead', { firstName: token, status: 'In Process', teamsIds });
+  const lead = await createRecord('Lead', { firstName: token, lastName: 'Person', status: 'In Process', teamsIds });
   const opportunity = await createRecord('Opportunity', { name: `${token} deal`, stage: 'Proposal', teamsIds });
   await createRecord('Lead', { firstName: token, teamsIds: [shared.teamBId] });
   const page = await pageAs('salespersonA');
@@ -67,7 +68,7 @@ test('LIST-02.8: global search in the top bar needs at least two characters', as
   await search.search('zz');
 
   await expect(search.panel).toBeVisible();
-  expect(searched).toEqual(['zz']);
+  await expect.poll(() => searched).toEqual(['zz']);
 });
 
 test('LIST-03.1: typing suggests a screen, and choosing it opens the screen', async ({ pageAs }) => {
@@ -96,7 +97,7 @@ test('LIST-03.2: the middle of a name suggests nothing', async ({ pageAs }) => {
   await expect(search.suggestions.filter({ visible: true })).toHaveCount(0);
 });
 
-test('LIST-03.3: only screens that the User may open are suggested', async ({ pageAs, createUser }) => {
+test('LIST-03.3: only screens that the User may open are suggested', { tag: '@critical' }, async ({ pageAs, createUser }) => {
   const reader = await createUser({ rolesIds: [extraRoleId('accountReader')] });
   const search = new GlobalSearch(await pageAs(reader));
   const salesperson = await pageAs('salespersonA');
@@ -112,7 +113,7 @@ test('LIST-03.3: only screens that the User may open are suggested', async ({ pa
   await expect(search.suggestions.filter({ visible: true })).toHaveCount(0);
 });
 
-adminTest('LIST-03.4: administration screens are suggested to an administrator only', async ({
+adminTest('LIST-03.4: administration screens are suggested to an administrator only', { tag: '@critical' }, async ({
   pageAs,
   createAdmin,
 }) => {
@@ -131,7 +132,7 @@ adminTest('LIST-03.4: administration screens are suggested to an administrator o
   await expect(other.suggestions.filter({ visible: true })).toHaveCount(0);
 });
 
-test('LIST-05.5: a formatted number typed into the search box of a list finds the contact', async ({
+test('LIST-05.5: a formatted number typed into the search box of a list finds the contact', { tag: '@critical' }, async ({
   pageAs,
   createRecord,
   shared,
@@ -140,6 +141,7 @@ test('LIST-05.5: a formatted number typed into the search box of a list finds th
   const data = phones([number, 'Mobile']);
   const visible = await createRecord('Contact', { ...data, teamsIds: [shared.teamAId] });
   await createRecord('Contact', { ...data, teamsIds: [shared.teamBId] });
+  await createRecord('Contact', { ...phones([uniquePhoneNumber(), 'Mobile']), teamsIds: [shared.teamAId] });
   const page = await pageAs('salespersonA');
   const list = new ListPage(page, 'Contact');
 
@@ -148,7 +150,7 @@ test('LIST-05.5: a formatted number typed into the search box of a list finds th
   await expect(list.listedNames).toHaveText([visible.name]);
 });
 
-/** A new User, so that the browser has no earlier searches. */
+/** A new User with a session of its own. */
 const historyTest = test.extend<{ history: TextFilter }>({
   history: async ({ createUser, pageAs }, use) => {
     const page = await pageAs(await createUser({ rolesIds: [extraRoleId('accountAndContactReader')] }));
@@ -174,7 +176,8 @@ historyTest('LIST-06.1: earlier searches of the same list are suggested, the new
   await history.type('alpha');
   await expect(history.suggestions).toHaveCount(2);
   await page.goto('/#Contact');
-  await expect(page).toHaveURL(/#Contact$/);
+  // The search box of the account list stays on the screen until the contact list is drawn.
+  await expect(page.locator('.page-header')).toContainText('Contacts');
   await history.search('beta');
   await history.type('alpha');
   await expect(history.suggestions.filter({ visible: true })).toHaveCount(0);
