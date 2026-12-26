@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-import { chooseOption } from './dropdown';
 import { RecordPage, type FieldKind } from './record-page';
 
 const formFields = { name: 'text', description: 'text' } as const satisfies Record<string, FieldKind>;
@@ -37,12 +36,6 @@ export class TeamPage extends RecordPage<keyof typeof formFields> {
   async chooseMemberAction(userId: string, action: 'Change Position' | 'Unlink'): Promise<void> {
     await this.member(userId).locator('.dropdown-toggle').click();
     await this.member(userId).getByText(action, { exact: true }).click();
-  }
-
-  /** Chooses a position in the open dialog and saves it. */
-  async setPosition(position: string): Promise<void> {
-    await chooseOption(this.positionDialog.locator('.field[data-name="position"]'), position);
-    await this.positionDialog.getByRole('button', { name: 'Save' }).click();
   }
 
   /** Selects **Remove** on the page of the team and confirms it. */
