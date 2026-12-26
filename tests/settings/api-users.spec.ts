@@ -73,7 +73,11 @@ test('AUTH-23.4: a Sales Manager and a portal User cannot generate a new key', a
   expect(await keyStatus(user)).toBe(401);
 });
 
-test('AUTH-23.5: no key is generated without an ID, for an unknown ID or for a regular User', async ({ admin, createApiUser, createUser }) => {
+test('AUTH-23.5: no key is generated without an ID, for an unknown ID or for a regular User', async ({
+  admin,
+  createApiUser,
+  createUser,
+}) => {
   const apiUser = await createApiUser('ApiKey');
   const { id } = await createUser();
   expect(await generateStatus(admin, {}), 'no ID').toBe(400);

@@ -62,7 +62,11 @@ for (const type of ['regular', 'admin'] as const) {
   });
 }
 
-test('AUTH-26.2: an excluded User gets in from an address that is not listed', async ({ createUser, loginClient, restriction }) => {
+test('AUTH-26.2: an excluded User gets in from an address that is not listed', async ({
+  createUser,
+  loginClient,
+  restriction,
+}) => {
   const first = await createUser();
   const second = await createUser();
   const statuses = async () => [
