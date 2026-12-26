@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { APIRequestContext } from '@playwright/test';
+import { actionLevels, categoryActionLevels, categoryTypes, type Level } from './access-levels';
 import { createRecord } from './api';
 import { authDir } from './env';
 import { randomSuffix } from './names';
@@ -16,6 +17,13 @@ const readOnly = { read: 'all', edit: 'no' } as const;
 const own = { read: 'own' } as const;
 const all = { read: 'all' } as const;
 const role = (data: Data): RoleDefinition => ({ data });
+const levelActs = (acts: (typeof actionLevels)[keyof typeof actionLevels]) =>
+  role({ Account: { create: 'yes', read: 'all', ...acts } });
+const onCategories = (access: Exclude<Data[string], boolean>) =>
+  role(Object.fromEntries(categoryTypes.map((type) => [type, access])));
+const categoryReader = (read: Level) => onCategories({ create: 'no', read, edit: 'no', delete: 'no' });
+const categoryActs = (acts: (typeof categoryActionLevels)[keyof typeof categoryActionLevels]) =>
+  onCategories({ create: 'yes', read: 'all', ...acts });
 
 const definitions = {
   accountOwnRecords: role({ Account: { create: 'yes', read: 'own', edit: 'own', delete: 'own' } }),
@@ -69,6 +77,25 @@ const definitions = {
   accountStreamReader: role({ Account: { read: 'all', stream: 'all' } }),
   documentReader: role({ Document: all }),
   ownUser: role({ User: { read: 'own', edit: 'own' } }),
+  accountTeamReader: role({ Account: { read: 'team' } }),
+  accountUnreadable: role({ Account: { read: 'no' } }),
+  levelActsA: levelActs(actionLevels.levelActsA),
+  levelActsB: levelActs(actionLevels.levelActsB),
+  levelActsC: levelActs(actionLevels.levelActsC),
+  levelActsD: levelActs(actionLevels.levelActsD),
+  categoryReadAll: categoryReader('all'),
+  categoryReadTeam: categoryReader('team'),
+  categoryReadNo: categoryReader('no'),
+  categoryActsA: categoryActs(categoryActionLevels.categoryActsA),
+  categoryActsB: categoryActs(categoryActionLevels.categoryActsB),
+  categoryActsC: categoryActs(categoryActionLevels.categoryActsC),
+  accountDisabled: role({ Account: false, Contact: all }),
+  accountNotListed: role({ Contact: all }),
+  accountAllActions: role({ Account: { ...full, stream: 'all' }, Contact: change }),
+  /** Reads every account and edits none. Contacts are disabled. */
+  mergeReads: role({ Account: { read: 'all', edit: 'no', delete: 'no' }, Contact: false }),
+  /** Reads own accounts, and has the edit level all. */
+  mergeEdits: role({ Account: { read: 'own', edit: 'all', delete: 'no' }, Contact: all }),
   ownUserReadOnly: role({ User: { read: 'own', edit: 'no' } }),
   userAndTeamReader: role({ User: { read: 'all', edit: 'own' }, Team: all }),
   accountAssignsNobody: { assignmentPermission: 'no', data: { Account: editor, Team: all } },

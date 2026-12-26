@@ -12,7 +12,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 | Users and teams | Create, edit, deactivate and delete, the four types, who may change what on a User record, the access info email, and teams with positions, members and use as a default team |
 | API authentication | API keys, signed requests (HMAC), and tokens that need a cookie |
 | Access restrictions | The restriction by IP address, logging in as another User, and the maintenance mode |
-| Roles and permissions | Which leads a Salesperson and a Sales Manager can see, edit and delete |
+| Roles and permissions | Which leads, opportunities, accounts and contacts a Salesperson and a Sales Manager can see, edit and delete, each action at each level, scopes without access, several roles, the baseline role, deleting own new records, and categories and folders |
 | Leads | Creating a lead, the required name and the length limits of names |
 | Lead conversion | Converting a lead to an account, a contact and an opportunity, the refusal when a create permission is missing, and a second attempt to convert the same lead |
 | Accounts | Create, edit and delete, the length of the name, the option lists, website, email and phone values, copying and suggesting addresses, and duplicates |
