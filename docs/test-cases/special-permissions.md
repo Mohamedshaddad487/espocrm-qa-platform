@@ -71,7 +71,7 @@ The roles come from [`special-permissions.ts`](../../src/special-permissions.ts)
 
 | | |
 |---|---|
-| Requirement | A User without the assignment permission **all** cannot add a team they do not belong to to an account |
+| Requirement | A User without the assignment permission **all** cannot put a team they do not belong to on an account |
 | Design technique | Decision table: level and teams added |
 | Type | Automated, API |
 | Status | Runs in CI |
