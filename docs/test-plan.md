@@ -2,7 +2,7 @@
 
 ## Scope
 
-Eight areas of the free core of EspoCRM 10.1.8:
+Nine areas of the free core of EspoCRM 10.1.8:
 
 - login, sessions, roles and permissions
 - leads
@@ -12,6 +12,7 @@ Eight areas of the free core of EspoCRM 10.1.8:
 - contact names, email addresses, phone numbers, addresses and duplicates
 - Users, their types, access info email and own profile, and teams
 - records, links, errors, paging and attachments through the REST API
+- text search in lists, global search, full-text search and the search history
 
 The other modules are planned but not tested yet. The [coverage matrix](coverage-matrix.md) lists every feature with its state.
 
