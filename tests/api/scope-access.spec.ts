@@ -16,7 +16,7 @@ test.describe('ROLE-07: a disabled scope or no role', { tag: '@critical' }, () =
   ];
 
   for (const { label, rolesIds } of withoutAccounts) {
-    test(`ROLE-07.1: with ${label}, every account call is refused`, async ({
+    test(`ROLE-07.1: with ${label}, reading and changing accounts is refused`, async ({
       createUser,
       apiAs,
       createRecord,
