@@ -3,6 +3,7 @@ import { validationFailure, type EspoRecord } from '../../src/api';
 import type { TestUser } from '../../src/builders';
 import { extraRoleId, type ExtraRole } from '../../src/extra-roles';
 import { expect, test as base } from '../../src/fixtures';
+import { randomSuffix } from '../../src/names';
 
 export interface Actor {
   api: APIRequestContext;
@@ -77,6 +78,12 @@ export async function idsStarting(
   const query = where('startsWith', attribute, prefix).toString();
   const { list } = await read<Page>(client, `${entityType}?${query}&select=id&maxSize=50`);
   return list.map(({ id }) => id).sort();
+}
+
+/** An address of exactly `length` characters, built from labels that are not too long by themselves. */
+export function emailOfLength(length: number): string {
+  const start = `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${randomSuffix()}`;
+  return `${start}${'d'.repeat(length - start.length - '.com'.length)}.com`;
 }
 
 /** The data of several email addresses. The first is the primary one. */

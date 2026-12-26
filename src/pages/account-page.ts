@@ -31,20 +31,11 @@ export class AccountPage extends RecordPage<keyof typeof formFields> {
   /** The suggestions under the address input that has the focus. */
   readonly suggestions: Locator;
 
-  constructor(private readonly accountPage: Page) {
+  constructor(accountPage: Page) {
     super(accountPage, 'Account', formFields);
     this.createButton = accountPage.getByRole('link', { name: 'Create Account' });
     this.nameRequiredMessage = accountPage.getByText('Name is required', { exact: true });
     this.copyBillingButton = accountPage.getByRole('button', { name: 'Copy Billing' });
     this.suggestions = accountPage.locator('.autocomplete-suggestion:visible');
-  }
-
-  async gotoCreate(): Promise<void> {
-    await this.accountPage.goto('/#Account/create');
-  }
-
-  /** The input of one part of an address, or of the name or website, in the open form. */
-  input(name: AddressField | 'name' | 'website'): Locator {
-    return this.accountPage.locator(`input[data-name="${name}"], textarea[data-name="${name}"]`);
   }
 }
