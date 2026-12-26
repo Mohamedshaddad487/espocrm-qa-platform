@@ -96,6 +96,16 @@ const definitions = {
   mergeReads: role({ Account: { read: 'all', edit: 'no', delete: 'no' }, Contact: false }),
   /** Reads own accounts, and has the edit level all. */
   mergeEdits: role({ Account: { read: 'own', edit: 'all', delete: 'no' }, Contact: all }),
+  ownUserReadOnly: role({ User: { read: 'own', edit: 'no' } }),
+  userAndTeamReader: role({ User: { read: 'all', edit: 'own' }, Team: all }),
+  accountAssignsNobody: { assignmentPermission: 'no', data: { Account: editor, Team: all } },
+  accountAssignsAnyone: { assignmentPermission: 'all', data: { Account: editor, Team: all } },
+  /** Like the one before, but the teams of an account cannot be changed. */
+  accountTeamsLocked: {
+    assignmentPermission: 'all',
+    data: { Account: editor, Team: all },
+    fieldData: { Account: { teams: { read: 'yes', edit: 'no' } } },
+  },
 } satisfies Record<string, RoleDefinition>;
 
 export type ExtraRole = keyof typeof definitions;

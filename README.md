@@ -9,6 +9,7 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 | Login | Valid and wrong passwords in the UI, API requests without valid credentials, and the block of an IP address after too many failed logins |
 | Sessions | The login form, inactive and unknown Users, logout, each time limit of sessions on its own, one session per User, sessions that end while a page is open, and ending all sessions of a User |
 | Passwords | Changing the own password, each strength rule, recovery by email with its switches, and a link or a generated password from the administrator |
+| Users and teams | Create, edit, deactivate and delete, the four types, who may change what on a User record, the access info email, and teams with positions, members and use as a default team |
 | API authentication | API keys, signed requests (HMAC), and tokens that need a cookie |
 | Access restrictions | The restriction by IP address, logging in as another User, and the maintenance mode |
 | Roles and permissions | Which leads, opportunities, accounts and contacts a Salesperson and a Sales Manager can see, edit and delete, each action at each level, scopes without access, several roles, the baseline role, deleting own new records, and categories and folders |
