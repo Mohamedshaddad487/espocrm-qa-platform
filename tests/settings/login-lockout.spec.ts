@@ -1,24 +1,13 @@
 import type { APIRequestContext } from '@playwright/test';
 import { openApi, passwordAuth, readJson } from '../../src/api';
 import { installedLoginLimit, setLoginLimit } from '../../src/config';
-import { docker } from '../../src/docker';
 import { env } from '../../src/env';
-import { expect, test as base } from '../../src/fixtures';
+import { expect } from '../../src/fixtures';
+import { test as base } from '../../src/login-client';
 
 // The defaults in the EspoCRM docs. No test sets the period, so the instance has its default.
 const limit = 10;
 const periodSeconds = 60;
-
-// Logs in like the login form. The correct password is only in the environment of the container.
-const logInScript = `curl -s -o /dev/null -w '%{http_code}' \
-  -H "Espo-Authorization: $(printf '%s:%s' "$1" "\${2-$ESPOCRM_USER_PASSWORD}" | base64 -w 0)" \
-  http://app/api/v1/App/user`;
-
-/** Logs in from a container and returns the status. Without a wrong password, it uses the correct one. */
-async function logInFrom(container: string, userName: string, wrongPassword?: string): Promise<number> {
-  const args = wrongPassword === undefined ? [userName] : [userName, wrongPassword];
-  return Number(await docker('exec', container, 'sh', '-c', logInScript, 'sh', ...args));
-}
 
 /** The IP addresses of the failed logins that EspoCRM still counts, one for each login. */
 async function countedFailures(admin: APIRequestContext): Promise<string[]> {
@@ -39,28 +28,15 @@ async function countedFailures(admin: APIRequestContext): Promise<string[]> {
   return list.filter(({ requestTime }) => requestTime > now - periodSeconds - 1).map(({ ipAddress }) => ipAddress);
 }
 
-const test = base.extend<{ loginClient: string; defaultLimit: void }>({
-  /** ID of a new container with its own IP address, for `logInFrom`. */
-  loginClient: async ({}, use) => {
-    const container = await docker('compose', 'run', '--detach', '--rm', 'login-client');
-    await use(container);
-    await docker('rm', '--force', '--volumes', container);
-  },
-
+const test = base.extend<{ defaultLimit: void }>({
   /** Gives the instance the default limit of failed logins, and the raised one again after the test. */
   defaultLimit: [
     async ({ admin, loginClient }, use) => {
-      const address = await docker(
-        'inspect',
-        '--format',
-        '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}',
-        loginClient,
-      );
       // Failed logins of earlier tests still count. They would block the address of the other tests as
       // soon as the limit is lower. A new container can also have the address of an earlier one.
       await expect(async () => {
         const failures = await countedFailures(admin);
-        expect(failures).not.toContain(address);
+        expect(failures).not.toContain(loginClient.address);
         expect(failures.length).toBeLessThanOrEqual(limit);
       }).toPass({ timeout: (periodSeconds + 15) * 1000, intervals: [1000] });
 
@@ -84,8 +60,8 @@ test('M1: more than 10 failed logins block the IP address for 60 seconds', async
 }) => {
   test.setTimeout(120_000);
   const { userName } = await createUser();
-  const logIn = () => logInFrom(loginClient, userName);
-  const failToLogIn = () => logInFrom(loginClient, userName, 'wrong-password');
+  const logIn = () => loginClient.accessStatus(passwordAuth(userName, env.userPassword));
+  const failToLogIn = () => loginClient.accessStatus(passwordAuth(userName, 'wrong-password'));
   expect(await logIn()).toBe(200);
 
   const firstFailure = Date.now();

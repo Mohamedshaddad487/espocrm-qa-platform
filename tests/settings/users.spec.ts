@@ -1,5 +1,5 @@
 import { mergeTests, type APIRequestContext } from '@playwright/test';
-import { apiKeyAuth, createRecord, logInStatus, openApi } from '../../src/api';
+import { apiKeyAuth, logInStatus, openApi } from '../../src/api';
 import { env } from '../../src/env';
 import { extraRoleId } from '../../src/extra-roles';
 import { expect } from '../../src/fixtures';
@@ -13,32 +13,32 @@ import { test as adminTest } from '../../src/temporary-admins';
 import { idsStarting, ok, read, test as restTest } from '../api/rest-support';
 import { createPortal, createTeams, expectOnlyOwnFieldsSaved, newValues, type Teams } from '../api/user-support';
 
-interface ApiUser {
+interface ApiClient {
   id: string;
   userName: string;
   api: APIRequestContext;
 }
 
 const test = mergeTests(restTest, adminTest).extend<{
-  /** A new API User with an API key. EspoCRM writes its configuration for each one, so these tests are here. */
-  createApiUser: (data: Record<string, unknown>) => Promise<ApiUser>;
+  /** A new API User and a client that uses its key. EspoCRM writes its configuration, so these tests are here. */
+  createApiClient: (data: Record<string, unknown> & { userName?: string }) => Promise<ApiClient>;
 }>({
-  createApiUser: async ({ admin }, use) => {
+  createApiClient: async ({ createApiUser }, use) => {
     const opened: APIRequestContext[] = [];
     await use(async (data) => {
-      const userName = `api.${randomSuffix()}`;
-      const user = await createRecord(admin, 'User', { type: 'api', authMethod: 'ApiKey', userName, ...data });
-      const api = await openApi(apiKeyAuth(String(user.apiKey)));
+      const userName = data.userName ?? `api.${randomSuffix()}`;
+      const { id, apiKey } = await createApiUser('ApiKey', { ...data, userName });
+      const api = await openApi(apiKeyAuth(apiKey));
       opened.push(api);
-      return { id: user.id, userName, api };
+      return { id, userName, api };
     });
     await Promise.all(opened.map((api) => api.dispose()));
   },
 });
 
-test('ADM-02.6: an API User gets in with the key and has no password', async ({ admin, createApiUser }) => {
+test('ADM-02.6: an API User gets in with the key and has no password', async ({ admin, createApiClient }) => {
   const userName = `api.${randomSuffix()}`;
-  const { id, api } = await createApiUser({ userName, password: env.userPassword, rolesIds: [extraRoleId('ownUser')] });
+  const { id, api } = await createApiClient({ userName, password: env.userPassword, rolesIds: [extraRoleId('ownUser')] });
   // EspoCRM uses the user name as the last name.
   expect(await read(admin, `User/${id}`)).toMatchObject({ type: 'api', name: userName });
   await expect(await api.get('App/user')).toHaveStatus(200);
@@ -70,12 +70,12 @@ test('ADM-02.7: the administrator creates an API User in the UI', async ({ page,
 
 test('ADM-04.9: an API User with the right changes only their profile, not their rights', async ({
   admin,
-  createApiUser,
+  createApiClient,
   createUser,
   removeAfterTest,
 }) => {
   const teams: Teams = await createTeams(admin);
-  const { id, userName, api } = await createApiUser({
+  const { id, userName, api } = await createApiClient({
     rolesIds: [extraRoleId('userAndTeamReader')],
     password: env.userPassword,
     ...teams,
@@ -101,11 +101,11 @@ test('ADM-04.9: an API User with the right changes only their profile, not their
 
 test('ADM-05.4: an API User cannot create or delete Users, nor delete themselves', async ({
   admin,
-  createApiUser,
+  createApiClient,
   createUser,
   removeIfCreated,
 }) => {
-  const { id, api } = await createApiUser({ rolesIds: [extraRoleId('userAndTeamReader')] });
+  const { id, api } = await createApiClient({ rolesIds: [extraRoleId('userAndTeamReader')] });
   const other = await createUser();
   const suffix = randomSuffix();
   const data = { userName: `adm.${suffix}`, lastName: suffix };

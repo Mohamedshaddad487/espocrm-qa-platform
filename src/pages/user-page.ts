@@ -37,6 +37,11 @@ export class UserPage extends RecordPage<keyof typeof formFields> {
     await this.userPage.goto('/#User/create');
   }
 
+  /** An item of the "..." menu, which counts as hidden while the menu is closed. */
+  menuItem(name: string): Locator {
+    return this.recordActions.getByText(name, { exact: true });
+  }
+
   /** Ends every session of this User in the **Security** dialog, and returns when EspoCRM has done it. */
   async endAllSessions(): Promise<void> {
     await this.recordActions.getByRole('button', { name: 'Security', exact: true }).click();
@@ -71,9 +76,17 @@ export class UserPage extends RecordPage<keyof typeof formFields> {
     await this.confirm('Yes');
   }
 
+  /** As the administrator: returns the address on which they can log in as this User. */
+  async loginAsLink(): Promise<string> {
+    await this.chooseAction('Log in');
+    const address = await this.userPage.getByRole('link', { name: 'Login Link', exact: true }).getAttribute('href');
+    if (!address) throw new Error('The login link has no address.');
+    return `/${address}`;
+  }
+
   private async chooseAction(name: string): Promise<void> {
     await this.openRecordActions();
-    await this.recordActions.getByText(name, { exact: true }).click();
+    await this.menuItem(name).click();
   }
 
   private async confirm(button: string): Promise<void> {

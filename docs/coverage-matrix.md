@@ -114,12 +114,12 @@ The cases of the first version, such as P1 and L1, have no row number in their t
 | AUTH-20 | Two-factor by email | [#52](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/52) | - | - | Planned |
 | AUTH-21 | Force two-factor for regular users | [#52](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/52) | - | - | Planned |
 | AUTH-22 | Administrator turns two-factor off for a user | [#52](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/52) | - | - | Planned |
-| AUTH-23 | API key | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | - | - | Planned |
-| AUTH-24 | HMAC | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | - | - | Planned |
-| AUTH-25 | Token with cookie secret | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | - | - | Planned |
-| AUTH-26 | IP address restriction | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | - | - | Planned |
-| AUTH-27 | Log in as another user | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | - | - | Planned |
-| AUTH-28 | Maintenance mode | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | - | - | Planned |
+| AUTH-23 | API key | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | [AUTH-23.1 to AUTH-23.6](test-cases/authentication-methods.md#auth-23-api-key) | [`tests/settings/api-users.spec.ts`](../tests/settings/api-users.spec.ts) | Automated |
+| AUTH-24 | HMAC | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | [AUTH-24.1 to AUTH-24.4](test-cases/authentication-methods.md#auth-24-hmac) | [`tests/settings/hmac.spec.ts`](../tests/settings/hmac.spec.ts) | Automated |
+| AUTH-25 | Token with cookie secret | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | [AUTH-25.1 to AUTH-25.3](test-cases/authentication-methods.md#auth-25-token-with-cookie-secret) | [`tests/api/token-secret.spec.ts`](../tests/api/token-secret.spec.ts) | Automated |
+| AUTH-26 | IP address restriction | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | [AUTH-26.1 to AUTH-26.6](test-cases/authentication-methods.md#auth-26-ip-address-restriction) | [`tests/settings/ip-restriction.spec.ts`](../tests/settings/ip-restriction.spec.ts) | Automated |
+| AUTH-27 | Log in as another user | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | [AUTH-27.1 to AUTH-27.7](test-cases/authentication-methods.md#auth-27-log-in-as-another-user) | [`tests/api/login-as-another-user.spec.ts`](../tests/api/login-as-another-user.spec.ts), [`tests/settings/login-as-another-user.spec.ts`](../tests/settings/login-as-another-user.spec.ts), [`tests/ui/login-as-another-user.spec.ts`](../tests/ui/login-as-another-user.spec.ts) | Automated |
+| AUTH-28 | Maintenance mode | [#40](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/40) | [AUTH-28.1 to AUTH-28.3](test-cases/authentication-methods.md#auth-28-maintenance-mode) | [`tests/settings/maintenance-mode.spec.ts`](../tests/settings/maintenance-mode.spec.ts) | Automated |
 | AUTH-29 | LDAP login | [#120](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/120) | - | - | Planned |
 | AUTH-30 | LDAP user creation and field mapping | [#120](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/120) | - | - | Planned |
 | AUTH-31 | OpenID Connect login | [#120](https://github.com/Mohamedshaddad487/espocrm-qa-platform/issues/120) | - | - | Planned |

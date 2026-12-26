@@ -10,6 +10,8 @@ Automated tests for the free core of [EspoCRM](https://www.espocrm.com) 10.1.8, 
 | Sessions | The login form, inactive and unknown Users, logout, each time limit of sessions on its own, one session per User, sessions that end while a page is open, and ending all sessions of a User |
 | Passwords | Changing the own password, each strength rule, recovery by email with its switches, and a link or a generated password from the administrator |
 | Users and teams | Create, edit, deactivate and delete, the four types, who may change what on a User record, the access info email, and teams with positions, members and use as a default team |
+| API authentication | API keys, signed requests (HMAC), and tokens that need a cookie |
+| Access restrictions | The restriction by IP address, logging in as another User, and the maintenance mode |
 | Roles and permissions | Which leads a Salesperson and a Sales Manager can see, edit and delete |
 | Leads | Creating a lead, the required name and the length limits of names |
 | Lead conversion | Converting a lead to an account, a contact and an opportunity, the refusal when a create permission is missing, and a second attempt to convert the same lead |

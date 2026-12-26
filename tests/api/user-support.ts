@@ -1,7 +1,8 @@
 import type { APIRequestContext } from '@playwright/test';
 import { createRecord } from '../../src/api';
 import { createTestUser, type TestUser } from '../../src/builders';
-import { emptyPortalRoleId, extraRoleId } from '../../src/extra-roles';
+import { extraRoleId } from '../../src/extra-roles';
+import { loadSharedState } from '../../src/shared-state';
 import { newPassword, randomSuffix, uniquePhoneNumber } from '../../src/names';
 import { expectOldPassword } from '../../src/passwords';
 import { expect } from '../../src/fixtures';
@@ -104,7 +105,7 @@ export async function newValues(admin: APIRequestContext, { teamsIds }: Teams): 
     isActive: false,
     type: 'admin',
     portalsIds: [await createPortal(admin)],
-    portalRolesIds: [emptyPortalRoleId()],
+    portalRolesIds: [loadSharedState().emptyPortalRoleId],
   };
 }
 
