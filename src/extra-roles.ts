@@ -6,6 +6,7 @@ import { createRecord } from './api';
 import { authDir } from './env';
 import { randomSuffix } from './names';
 import type { RoleDefinition } from './roles';
+import { specialRoles, type SpecialRole } from './special-permissions';
 
 // Roles that tests give to Users of their own. Each is created once per run, by the setup project.
 
@@ -24,6 +25,19 @@ const onCategories = (access: Exclude<Data[string], boolean>) =>
 const categoryReader = (read: Level) => onCategories({ create: 'no', read, edit: 'no', delete: 'no' });
 const categoryActs = (acts: (typeof categoryActionLevels)[keyof typeof categoryActionLevels]) =>
   onCategories({ create: 'yes', read: 'all', ...acts });
+
+/** Everything that the special permissions are about, so that only their levels differ. */
+const special = (name: SpecialRole): RoleDefinition => ({
+  ...specialRoles[name],
+  data: {
+    Account: { create: 'yes', read: 'all', edit: 'all', stream: 'all' },
+    User: { read: 'all', edit: 'no' },
+    Team: all,
+    Meeting: all,
+    Calendar: true,
+    Activities: true,
+  },
+});
 
 const definitions = {
   accountOwnRecords: role({ Account: { create: 'yes', read: 'own', edit: 'own', delete: 'own' } }),
@@ -106,6 +120,13 @@ const definitions = {
     data: { Account: editor, Team: all },
     fieldData: { Account: { teams: { read: 'yes', edit: 'no' } } },
   },
+  specialA: special('specialA'),
+  specialB: special('specialB'),
+  specialC: special('specialC'),
+  specialD: special('specialD'),
+  assignsTeam: special('assignsTeam'),
+  assignsNoOne: special('assignsNoOne'),
+  assignsNotSet: special('assignsNotSet'),
 } satisfies Record<string, RoleDefinition>;
 
 export type ExtraRole = keyof typeof definitions;
