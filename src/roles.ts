@@ -1,3 +1,5 @@
+import type { PermissionLevel } from './special-permissions';
+
 type Level = 'all' | 'team' | 'own' | 'no';
 
 interface ScopeAccess {
@@ -9,7 +11,11 @@ interface ScopeAccess {
 }
 
 export interface RoleDefinition {
-  assignmentPermission?: Level;
+  assignmentPermission?: PermissionLevel;
+  userPermission?: PermissionLevel;
+  messagePermission?: PermissionLevel;
+  mentionPermission?: PermissionLevel;
+  userCalendarPermission?: PermissionLevel;
   /** Access per entity type. Areas without levels, such as Import, are only on or off. */
   data: Record<string, ScopeAccess | boolean>;
   /** Access to single fields. A field that is not listed follows its entity type. */
