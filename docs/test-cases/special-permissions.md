@@ -82,7 +82,7 @@ The teams are set on an account in a create request or an update request.
 |---|---|---|---|---|
 | ROLE-13.1 | Happy path, negative | At each level: add the own team, another team, and both, to an account without teams | **all**: accepted. Other levels: the own team is accepted, the other two are refused and nothing changes. | [Assignment][], [Helper][] |
 | ROLE-13.2 | Happy path, negative | At each level: create an account with each of these three sets of teams | The same. A refused account does not exist. | [Assignment][], [Helper][] |
-| ROLE-13.3 | Boundary | At each level: add the own team to an account that already has another team, and send both | Accepted: only added teams are limited | [Helper][] |
+| ROLE-13.3 | Boundary | At each level: add the own team to an account that already has another team, and send both | Accepted: the team that is already on the record does not count against the User | [Helper][] |
 
 **Boundaries:** one foreign team among own ones, and a foreign team that is already there.
 
