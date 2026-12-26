@@ -139,7 +139,7 @@ test('LIST-12.6: an unknown name in select, or an unknown parameter, is left out
   expect(await order(user, tag, { noSuchParameter: '1' })).toHaveLength(3);
 });
 
-test('LIST-12.7: no search parameter shows a record that the User may not read', { tag: '@critical' }, async ({
+test('LIST-12.7: the text and primary filter do not show a record that the User may not read', { tag: '@critical' }, async ({
   api,
   apiAs,
   createRecord,

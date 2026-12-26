@@ -61,7 +61,9 @@ test('LIST-07.17: a number filter and a link filter in the list', async ({ pageA
   const token = word();
   const teamsIds = [shared.teamAId];
   const account = await createRecord('Account', { name: `${token} account`, teamsIds });
+  const second = await createRecord('Account', { name: `${token} second`, teamsIds });
   const records = await createSet(createRecord, 'Opportunity', {
+    elsewhere: { name: `${token} elsewhere`, probability: 60, accountId: second.id, teamsIds },
     match: { name: `${token} match`, probability: 60, accountId: account.id, teamsIds },
     low: { name: `${token} low`, probability: 40, accountId: account.id, teamsIds },
     noAccount: { name: `${token} alone`, probability: 60, teamsIds },
@@ -74,7 +76,7 @@ test('LIST-07.17: a number filter and a link filter in the list', async ({ pageA
   await filters.operator('probability', 'Greater Than');
   await filters.field('probability').locator('input[data-name="probability"]').pressSequentially('50');
   await filters.apply();
-  await expect.poll(listed(list)).toEqual(names(records.match, records.noAccount));
+  await expect.poll(listed(list)).toEqual(names(records.match, records.noAccount, records.elsewhere));
 
   await filters.add('account');
   await pick(page, filters.field('account').locator('input[data-name="accountName"]'), account.name);
@@ -85,7 +87,9 @@ test('LIST-07.17: a number filter and a link filter in the list', async ({ pageA
 test('LIST-07.18: a filter on several linked records in the list', async ({ pageAs, createRecord, createUser }) => {
   const token = word();
   const account = await createRecord('Account', { name: `${token} account` });
+  const second = await createRecord('Account', { name: `${token} second` });
   const records = await createSet(createRecord, 'Contact', {
+    elsewhere: { lastName: `${token} elsewhere`, accountsIds: [second.id] },
     linked: { lastName: `${token} linked`, accountsIds: [account.id] },
     alone: { lastName: `${token} alone` },
   });
@@ -93,7 +97,7 @@ test('LIST-07.18: a filter on several linked records in the list', async ({ page
   const page = await pageAs(viewer);
   const { list, filters } = await open(page, 'Contact');
   await list.search(token);
-  await expect.poll(listed(list)).toEqual(names(records.linked, records.alone));
+  await expect.poll(listed(list)).toEqual(names(records.linked, records.alone, records.elsewhere));
 
   await filters.add('accounts');
   await pick(page, filters.field('accounts').locator('input.main-element'), account.name);
@@ -148,6 +152,8 @@ test(`LIST-08.13: the filter "Today's" gives each User the day of their own time
   createRecord,
   createUser,
 }) => {
+  // Two logins, and both again if the date changes during the run.
+  test.slow();
   const zones = ['Africa/Johannesburg', 'Pacific/Honolulu'] as const; // UTC+2 and UTC-10, 12 hours apart
   const roles = { rolesIds: [extraRoleId('meetingReader')] };
   const [east, west] = await Promise.all([createUser(roles), createUser(roles)]);
@@ -296,7 +302,12 @@ test('LIST-10.1: a User saves a filter, uses it in a new session and removes it'
   await expect(filters.preset(label)).toHaveCount(0);
 });
 
-test('LIST-10.2: a saved filter is shown to its own User only', async ({ pageAs, createRecord, createUser }) => {
+test('LIST-10.2: a saved filter is shown to its own User only', async ({
+  admin,
+  pageAs,
+  createRecord,
+  createUser,
+}) => {
   const [owner, other] = await Promise.all([
     ownerWithAccounts(createUser, createRecord, sites),
     ownerWithAccounts(createUser, createRecord, sites),
@@ -307,6 +318,8 @@ test('LIST-10.2: a saved filter is shown to its own User only', async ({ pageAs,
   await filterWebsite(first.filters, 'www.example.com');
   await first.filters.save(label);
   await expect(first.filters.menuButton).toContainText(label);
+  // The other sessions must start after EspoCRM has stored it.
+  await expect.poll(() => savedFilterLabels(admin, owner.user)).toEqual([label]);
 
   const second = await open(await pageAs(other.user), 'Account');
   await second.filters.openMenu();

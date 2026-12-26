@@ -3,7 +3,7 @@ import { extraRoleId } from '../../src/extra-roles';
 import { expect, test } from '../../src/fixtures';
 import { randomSuffix } from '../../src/names';
 import { createSet, matching, search, type Condition } from './filter-support';
-import { read } from './rest-support';
+import { read, type Page } from './rest-support';
 
 /** A word that only the records of one test hold. */
 const word = () => `zf${randomSuffix()}`;
@@ -63,6 +63,9 @@ test('LIST-07.3: empty and not empty on a text field', async ({ apiAs, createRec
   // The same conditions as the list view sends for "Is Empty" and "Is Not Empty".
   const empty = { type: 'or', value: [is('isNull', 'sicCode'), is('equals', 'sicCode', '')] };
   const filled = { type: 'and', value: [is('isNotNull', 'sicCode'), is('notEquals', 'sicCode', '')] };
+  // EspoCRM stores an empty text as no value, so the two records are alike here.
+  expect(await read(user, `Account/${records.blank.id}`)).toMatchObject({ sicCode: null });
+  expect(await read(user, `Account/${records.missing.id}`)).toMatchObject({ sicCode: null });
   expect(await found(empty)).toEqual(['blank', 'missing']);
   expect(await found(filled)).toEqual(['filled']);
 });
@@ -214,7 +217,11 @@ test('LIST-07.10: operators on a field with a list of values', async ({ admin, a
 
 test('LIST-07.11: a condition with a wrong operator or value is refused', async ({ apiAs, createRecord, shared }) => {
   const token = word();
-  const records = await createSet(createRecord, 'Account', { one: { sicCode: token, teamsIds: [shared.teamAId] } });
+  const teamsIds = [shared.teamAId];
+  const records = await createSet(createRecord, 'Account', {
+    one: { sicCode: token, teamsIds },
+    other: { sicCode: word(), teamsIds },
+  });
   const user = await apiAs('salespersonA');
   const refused = [
     is('sameAs', 'sicCode', token),
@@ -418,6 +425,9 @@ test('LIST-09.4: a yes/no filter does not show a record that the User may no lon
   await expect(await api.put(`Account/${records.moved.id}`, { data: { teamsIds: [shared.teamBId] } })).toHaveStatus(200);
 
   expect(await matching(user, 'Account', records, followed)).toEqual(['kept']);
+  // The control: the User still follows the moved account, so the filter left it out for the access.
+  const followers = await read<Page>(api, `Account/${records.moved.id}/followers`);
+  expect(followers.list.map(({ id }) => id)).toContain(shared.users.salespersonA.id);
 });
 
 test('LIST-10.3: a User cannot read or change the saved filters of another User', { tag: '@critical' }, async ({
@@ -487,11 +497,14 @@ test('LIST-13.3: a fault inside a group refuses the whole request', async ({ api
   const records = await groupRecords(createRecord, shared.teamAId, word());
   const user = await apiAs('salespersonA');
 
-  for (const fault of [is('sameAs', 'type', 'Partner'), is('equals', 'noSuchField', 'Partner')]) {
-    const where = [or(customer, and(fault))];
-    await expect(await search(user, 'Account', { where }), fault.type).toHaveStatus(400);
+  const groups = (inner: Condition) => [or(banking, and(partner, inner))];
+
+  for (const fault of [is('sameAs', 'industry', 'Energy'), is('equals', 'noSuchField', 'Energy')]) {
+    await expect(await search(user, 'Account', { where: groups(fault) }), fault.type).toHaveStatus(400);
   }
-  expect(await matching(user, 'Account', records, { where: [or(customer, and(partner))] })).toHaveLength(4);
+  // The control leaves one record out, so the groups are not ignored.
+  const kept = ['customerBanking', 'partnerBanking', 'partnerEnergy'];
+  expect(await matching(user, 'Account', records, { where: groups(energy) })).toEqual(kept);
 });
 
 test('LIST-13.4: groups do not show a record that the User may not read, or use a hidden field', { tag: '@critical' }, async ({

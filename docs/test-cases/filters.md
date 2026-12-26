@@ -39,7 +39,7 @@ The classes are equality, pattern, comparison, range, membership, linked records
 |---|---|---|---|---|
 | LIST-07.1 | Happy path, negative | Text: `equals`, `notEquals`, `in` and `notIn` on the SIC code, also with a part of the value and in capitals | The whole value must match, in any case of letters | [Operators][Search]; capitals observed |
 | LIST-07.2 | Happy path, negative | Text: `startsWith`, `endsWith`, `contains`, `notContains`, `like` and `notLike` | Each finds the values that fit its pattern | [Operators][Search]; [conversion][Where] |
-| LIST-07.3 | Happy path | Text: the conditions of "Is Empty" and "Is Not Empty" on a value, no value and an empty text | Empty finds the last two | [Operators][Search]; [conversion][Where] |
+| LIST-07.3 | Happy path | Text: the conditions of "Is Empty" and "Is Not Empty" on a value, no value and an empty text | The empty text is stored as no value. Empty finds the last two. | [Operators][Search]; [conversion][Where] |
 | LIST-07.4 | Boundary | Number: each comparison with 40 on the probabilities 39, 40 and 41 | Only "or equals" and `equals` include 40 | [Operators][Search] |
 | LIST-07.5 | Boundary, negative | Number: `between` 100 and 200 on the amounts 99, 100, 200 and 201 and none; the same ends in reverse order; `isNull` and `isNotNull` | Both ends are included. Reversed ends find nothing. | [Conversion][Where]; reverse order observed |
 | LIST-07.6 | Happy path | Enum: any of, none of and empty on the account type, as the list view sends them | None of includes records without a type | [Enum filter][EnumView] |
@@ -53,8 +53,8 @@ The classes are equality, pattern, comparison, range, membership, linked records
 | LIST-07.14 | Roles | As Salesperson A, filter contacts by an account of team B. The API User does the same, and Salesperson A filters by an account of team A. | 400 for the first only | [Check of linked records][Checker]; status observed |
 | LIST-07.15 | Negative, roles | As Salesperson A and as the administrator, filter by a field of the linked account, by an expression, by a sub-query and by "not". Then by the link itself. | 400 four times for both, then the contact | [Check of the condition][Checker]; observed |
 | LIST-07.16 | Happy path | In the account list, filter the website with "Starts With", then add the type "Partner" | The list shows the matching accounts each time | [Filters of a list][SearchView] |
-| LIST-07.17 | Happy path | In the opportunity list, filter the probability with "Greater Than" 50, then add an account | The list shows the matching opportunities each time | [Filters of a list][SearchView] |
-| LIST-07.18 | Happy path | In the contact list, filter by an account | Only the linked contact | [Filters of a list][SearchView] |
+| LIST-07.17 | Happy path | In the opportunity list, filter the probability with "Greater Than" 50, then add an account. One opportunity belongs to another account. | The list shows the matching opportunities each time | [Filters of a list][SearchView] |
+| LIST-07.18 | Happy path | In the contact list, filter by an account. One contact is linked to another account. | Only the contact of that account | [Filters of a list][SearchView] |
 | LIST-07.19 | Happy path | As an administrator, choose "All" in the list of Users and filter "Is Active" for "No" | Only the inactive User | [Default filter "Active"][UserDefs] |
 
 **Boundaries:** LIST-07.4 and LIST-07.5 are the limits of the comparisons. A filter value has no length limit of its own: the longest SIC code is a rule of the field, not of the filter.
@@ -70,27 +70,26 @@ The classes are equality, pattern, comparison, range, membership, linked records
 | Type | Automated, API and UI, and one case in `tests/settings` |
 | Status | Runs in CI |
 
-API cases name the time zone in the condition.
-
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | LIST-08.1 | Happy path, boundary | Close dates yesterday, today and tomorrow: today, past and future | One record each | [Operators][Search] |
-| LIST-08.2 | Boundary | Last 7 days, last 3 days, next 3 days and last 0 days | The last day of the span and today are included, one day further is not | [Conversion][Where] |
+| LIST-08.2 | Boundary | Last 7 days, last 3 days, next 3 days and last 0 days, with records on the days next to today | The last day of the span and today are included, one day further is not | [Conversion][Where] |
 | LIST-08.3 | Boundary | Older than 5 days and after 5 days, with records 5 and 6 days away | Only the records 6 days away | [Conversion][Where] |
-| LIST-08.4 | Happy path, boundary | On, not on, before, after, between and ever with given dates | Before and after leave the day out. Between includes both ends. | [Operators][Search] |
+| LIST-08.4 | Happy path, boundary | On, not on, before, after and between with given dates | Before and after leave the day out. Between includes both ends. | [Operators][Search] |
 | LIST-08.5 | Boundary | Current, last and next month, with the first and last day of each month | Exactly the days of that month | [Conversion][Where] |
 | LIST-08.6 | Boundary | Current and last quarter, in the same way | Exactly the days of that quarter | [Conversion][Where] |
 | LIST-08.7 | Boundary | Current and last year, in the same way | Exactly the days of that year | [Conversion][Where] |
-| LIST-08.8 | Happy path, boundary | On, before, after and between on the start of meetings, in the zones UTC+14, UTC and UTC-10, and without a zone | The day is the day of the zone. Without one, the system's zone counts. | [Conversion of date and time][DateTime] |
-| LIST-08.9 | Boundary | With meetings at the start and end of today and of this month in UTC+14, filter today and current month in that zone | The meetings from the first to the last second are found, one second before is not | [Conversion of date and time][DateTime] |
+| LIST-08.8 | Happy path, boundary | On, before, after and between on the start of meetings, in the zones UTC+14, UTC and UTC-10 | The day is the day of the zone | [Conversion of date and time][DateTime] |
+| LIST-08.9 | Boundary | With meetings at the start and end of today and of this month in UTC+14, filter today and current month in that zone | The meetings from the first to the last second are found, one second before or after the month is not, and neither is one second before or after today | [Conversion of date and time][DateTime] |
 | LIST-08.10 | Happy path | Filter "today" on a date field in UTC+14 and in UTC-12, whose dates always differ | Each finds the record of its own date | [Conversion][Where] |
-| LIST-08.11 | Negative | On a meeting, send an unknown time zone, and a text that is not a date | 400, then the meeting with correct values | [Conversion of date and time][DateTime] |
+| LIST-08.11 | Negative | On a meeting, send an unknown time zone, and a text that is not a date and time | 400, then the meeting with correct values | [Conversion of date and time][DateTime] |
 | LIST-08.12 | Roles | As Salesperson A, filter a close date that records of team A and team B have | Only the record of team A. The API User finds both. | [Roles][RoleDocs] |
 | LIST-08.13 | Happy path, boundary | Two new Users, in UTC+2 and UTC-10, choose "Today's" in the meeting list. Each meeting is today for one of them only. | Each sees their own meeting | ["Today's"][Todays] |
 | LIST-08.14 | Happy path, boundary | In the opportunity list, filter the close date "On" a day, then "Between" two days | The day, then both days | [Date filter][DateView] |
 | LIST-08.15 | Boundary | Set the fiscal year to start on 1 February. Filter current and last fiscal year and fiscal quarter. | Exactly the days of each period | [Conversion][Where] |
+| LIST-08.16 | Boundary | On meetings, filter past, future, last 3 days and next 3 days, with meetings one hour from now and at both ends of the days | Past and future divide at now. The days are counted up to now and from now. | [Conversion of date and time][DateTime] |
 
-**Boundaries:** LIST-08.2 to LIST-08.9 and LIST-08.15.
+**Boundaries:** LIST-08.2 to LIST-08.9, LIST-08.15 and LIST-08.16.
 
 **Roles:** LIST-08.12. Time zones belong to a User, not to a role.
 
@@ -108,7 +107,7 @@ API cases name the time zone in the condition.
 | LIST-09.1 | Happy path, negative | Two and three field filters, then two values of one field that exclude each other | Only records that match all. The last finds nothing. | [Where][Search] |
 | LIST-09.2 | Happy path | The text filter, the primary filter "Customers" and a field filter, together and two at a time | Each record that fails one is left out | [Search parameters][Search] |
 | LIST-09.3 | Happy path | "Only My", "Followed", both, and both with a field filter | Both together give records of either, and the field filter still applies | [Combined with "or"][Bool] |
-| LIST-09.4 | Roles | Follow two accounts, move one to another team, filter "Followed" | Only the account that the User may still read | [Roles][RoleDocs] |
+| LIST-09.4 | Roles | Follow two accounts, move one to another team, filter "Followed" | Only the account that the User may still read, although both are still followed | [Roles][RoleDocs] |
 | LIST-09.5 | Happy path | In the account list, filter the website, then turn on "Only My" | Only the own account with that website | [Filters of a list][SearchView] |
 
 **Boundaries:** do not apply: there is no limit on the number of filters.
@@ -158,7 +157,7 @@ API cases name the time zone in the condition.
 
 | | |
 |---|---|
-| Requirement | The API takes `where`, `textFilter`, `primaryFilter`, `boolFilterList`, `select`, `orderBy`, `order`, `offset` and `maxSize` up to 200. Unknown names give 400. |
+| Requirement | The API takes `where`, `textFilter`, `primaryFilter`, `boolFilterList`, `select`, `orderBy`, `order`, `offset` and `maxSize` up to 200. An unknown operator, field, filter or sort order gives 400. An unknown name in `select` or an unknown parameter is left out (LIST-12.6). |
 | Design technique | Equivalence classes: known and unknown names; boundary values of `maxSize` |
 | Type | Automated, API |
 | Status | Runs in CI |
@@ -191,7 +190,7 @@ API cases name the time zone in the condition.
 |---|---|---|---|---|
 | LIST-13.1 | Happy path | A group "or", alone and next to a condition | Either condition in the group; the group and the condition together | [Groups][Search] |
 | LIST-13.2 | Happy path, boundary | "and" inside "or", "or" inside "and", and ten levels | Each as written | [Groups][Search]; [conversion][Where] |
-| LIST-13.3 | Negative | An unknown operator and an unknown field deep inside a group, then a correct condition | 400, then the records | [Check of the groups][Checker] |
+| LIST-13.3 | Negative | An unknown operator and an unknown field deep inside a group, then a correct condition | 400, then the matching records without one that does not match | [Check of the groups][Checker] |
 | LIST-13.4 | Roles | As Salesperson A, an "or" that matches records of two teams. As a User who may not read the SIC code, a group that uses it. | Only the record of team A. The hidden field is refused, the group without it works. | [Check of the groups][Checker]; [Roles][RoleDocs] |
 
 **Boundaries:** LIST-13.2. EspoCRM documents no limit of the depth.
