@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect } from '../../src/fixtures';
 import { randomSuffix, uniquePhoneNumber } from '../../src/names';
-import { emails, expectBadAddressRefused, expectInvalid, idsStarting, ok, phones, read, test, where, type Page } from './rest-support';
+import { emailOfLength, emails, expectBadAddressRefused, expectInvalid, idsStarting, ok, phones, read, test, where, type Page } from './rest-support';
 
 /** How many accounts have exactly this value. */
 async function count(api: APIRequestContext, attribute: string, value: string): Promise<number> {
@@ -11,12 +11,6 @@ async function count(api: APIRequestContext, attribute: string, value: string): 
 
 /** The accounts whose name starts with `prefix`, to compare with those that must have been saved. */
 const idsNamed = (api: APIRequestContext, prefix: string) => idsStarting(api, 'Account', 'name', prefix);
-
-/** An address of exactly `length` characters, built from labels that are not too long by themselves. */
-function emailOfLength(length: number): string {
-  const start = `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${randomSuffix()}`;
-  return `${start}${'d'.repeat(length - start.length - '.com'.length)}.com`;
-}
 
 test('ACC-01.1: an account needs only a name, and can be changed and deleted', async ({
   actAs,

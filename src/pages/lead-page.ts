@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { RecordPage, type FieldKind } from './record-page';
 
 const formFields = {
+  status: 'choice',
   firstName: 'text',
   lastName: 'text',
   accountName: 'text',

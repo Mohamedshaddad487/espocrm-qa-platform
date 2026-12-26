@@ -4,6 +4,9 @@ import { chooseOption } from './dropdown';
 /** How a value gets into a field of a form. `text` covers every plain input and text area. */
 export type FieldKind = 'text' | 'choice' | 'amount' | 'email' | 'phone';
 
+/** The properties of one email address or phone number in the form, as the titles of its buttons. */
+export type EntryProperty = 'Primary' | 'Opted Out' | 'Invalid' | 'Remove';
+
 /** Every request that could save something, whatever its address. */
 export function writesOf(page: Page): string[] {
   const writes: string[] = [];
@@ -32,6 +35,10 @@ export abstract class RecordPage<Field extends string> {
   readonly recordActions: Locator;
   /** The warning about existing records that match the new one. */
   readonly duplicateDialog: Locator;
+  /** One row for each email address in the form. */
+  readonly emailRows: Locator;
+  /** One row for each phone number in the form. */
+  readonly phoneRows: Locator;
 
   /** `fields` names the fields of the form that tests fill in, by their EspoCRM name. */
   constructor(
@@ -44,6 +51,33 @@ export abstract class RecordPage<Field extends string> {
     this.savedMessage = page.getByText('Saved', { exact: true });
     this.recordActions = page.locator('.record-buttons');
     this.duplicateDialog = page.getByRole('dialog').filter({ hasText: 'might already exist' });
+    this.emailRows = page.locator('.email-address-block');
+    this.phoneRows = page.locator('.phone-number-block');
+  }
+
+  async gotoCreate(): Promise<void> {
+    await this.page.goto(`/#${this.entityType}/create`);
+  }
+
+  /** An input of the name, of the address or another plain input of the open form. */
+  input(name: Field): Locator {
+    return this.page.locator(`input[data-name="${name}"], textarea[data-name="${name}"]`);
+  }
+
+  /** The salutation is part of the name field, next to the name inputs. */
+  async chooseSalutation(salutation: string): Promise<void> {
+    await chooseOption(this.field('name'), salutation);
+  }
+
+  /** Adds an empty row for another email address or phone number. */
+  async addRow(kind: 'Email' | 'Phone'): Promise<void> {
+    const action = kind === 'Email' ? 'addEmailAddress' : 'addPhoneNumber';
+    await this.page.locator(`[data-action="${action}"]`).click();
+  }
+
+  /** A button of one row. The buttons have no text, only a title. */
+  rowButton(row: Locator, property: EntryProperty): Locator {
+    return row.locator(`button[title="${property}"], button[data-original-title="${property}"]`);
   }
 
   async goto(id: string): Promise<void> {
@@ -80,7 +114,7 @@ export abstract class RecordPage<Field extends string> {
         await this.field(field).locator('input.phone-number').fill(value);
         break;
       default:
-        await this.page.locator(`input[data-name="${field}"], textarea[data-name="${field}"]`).fill(value);
+        await this.input(field).fill(value);
     }
   }
 }
