@@ -67,6 +67,7 @@ const definitions = {
   allDocumentsAndArticles: role({ Document: editor, KnowledgeBaseArticle: editor }),
   accountStream: role({ Account: { read: 'own', edit: 'own', stream: 'own' } }),
   accountStreamReader: role({ Account: { read: 'all', stream: 'all' } }),
+  meetingReader: role({ Meeting: all }),
   documentReader: role({ Document: all }),
   ownUser: role({ User: { read: 'own', edit: 'own' } }),
   ownUserReadOnly: role({ User: { read: 'own', edit: 'no' } }),
