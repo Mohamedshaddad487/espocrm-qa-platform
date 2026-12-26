@@ -56,10 +56,10 @@ The roles come from [`special-permissions.ts`](../../src/special-permissions.ts)
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | ROLE-12.1 | Happy path, negative | At each level: create an account assigned to each target | **all** and **team**: as in the table. A refused account does not exist. **no** and **not set**: the account is created, and its assigned User is the creator, whomever the request named. | [Assignment][]; the creator observed |
-| ROLE-12.2 | Happy path, negative | At each level: reassign an own account of the team to each target | As in the table. A refused account does not change. | [Assignment][], [Helper][] |
+| ROLE-12.2 | Happy path, negative | At each level: reassign an own account of the team to each target. For **self**, take over an account of the mate. | As in the table. A refused account does not change. | [Assignment][], [Helper][] |
 | ROLE-12.3 | Boundary | At each level: create an account without an assigned User, then remove the assigned User of an account that has a team | **all**: both accepted. **team**: creating refused, removing accepted. **no** and **not set**: the new account is assigned to the creator, removing is refused. | [Helper][]; observed |
 | ROLE-12.4 | Roles | A Salesperson and a Sales Manager of team A reassign an account of the Salesperson. The Sales Manager tries a User of team B, then themselves. | The Salesperson and the move to team B are refused. The Sales Manager's move within the team is saved. | [Assignment][] |
-| ROLE-12.5 | Happy path, negative | In the UI, at **all**, **team** and **no**: open the edit form of an own account and search **Assigned User** for a mate and another User | **all** offers both, **team** the mate only. At **no** the field has no input. | [Assignment][]; observed |
+| ROLE-12.5 | Happy path, negative | In the UI, at **all**, **team** and **no**: open the edit form of an own account and search **Assigned User** for a text that a mate and another User both match | **all** offers both, **team** the mate only. At **no** the field has no input. | [Assignment][]; observed |
 
 **Boundaries:** the target in both teams, and no assigned User.
 
@@ -101,7 +101,7 @@ The teams are set on an account in a create request or an update request.
 
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
-| ROLE-14.1 | Happy path, negative | At each level: request the stream and the own posts of each target, to whom a post was sent | As in the table. An allowed stream holds the post, a refused answer does not. | [User][], [Tooltips][] |
+| ROLE-14.1 | Happy path, negative | At each level: request the stream and the own posts of each target, who got one post and wrote another | As in the table. An allowed stream holds the post sent to the target, the allowed own posts the one they wrote. A refused answer holds neither. | [User][], [Tooltips][] |
 | ROLE-14.2 | Happy path, negative | At each level: request who can access an account, filtered to the four targets | **all**: the four. **team**: self, mate and both. **no** and **not set**: 403. The access of the mate is: read and stream, no edit and no delete. | [User][]; the list at **team** observed |
 | ROLE-14.3 | Roles | In the UI, at **all**, **team** and **no**: open the page of a mate and of another User, then the menu of an account | The **Stream** panel is there as in the table. **View User Access** is in the menu at **all** and **team**, not at **no**. | [User][]; observed |
 
@@ -127,7 +127,7 @@ The roles of ROLE-15.1 and ROLE-15.2 have the assignment permission **all**.
 | ROLE-15.1 | Happy path, negative, boundary | At each level: send a post to each target, then one post to a mate and another User together | As in the table. The post to two is allowed only at **all**. A refused post does not exist. | [Message][], [Tooltips][] |
 | ROLE-15.2 | Happy path, negative, boundary | At each level: send a post to the own team, another team, both, and to all internal Users | **all**: allowed. **team**: the own team only. **no** and **not set**: refused. A refused post does not exist. | [Message][], [Tooltips][] |
 | ROLE-15.3 | Roles | With message **all** and assignment **team**, **no** or **not set**: send a post to the own team, another team, and both | The own team is allowed, the other two are refused | [Assignment][] |
-| ROLE-15.4 | Negative input | Send a post to Users without naming one, and to teams without naming one | 400 and no post | Observed on 10.1.8 |
+| ROLE-15.4 | Negative input | Send a post to Users without naming one, and to teams without naming one | 400 and no post. The same post with a target is accepted. | Observed on 10.1.8 |
 | ROLE-15.5 | Roles | In the UI, at **all**, **team** and **no**: open the targets of a new post | **all**: Self, Users, Teams, All Internal Users. **team**: Self, Users, Teams. **no**: Self. | [Message][]; observed |
 
 **Boundaries:** one refused target among allowed ones, and the target in both teams.
@@ -148,7 +148,7 @@ The mentioned Users can see the stream of the account.
 | Case | Kind | Steps | Expected result | Source |
 |---|---|---|---|---|
 | ROLE-16.1 | Happy path, negative, negative input | At each level: post on an account with a mention of each target and of a user name that does not exist | 200, the post is saved. It records the mentions that the table allows, and no other. Each allowed User but the author gets a notification. | [Mention][], [Tooltips][]; 200 and the missing mention observed |
-| ROLE-16.2 | Happy path, negative | In the UI, at **all** and **team**: type `@` and the user name of a mate and of another User in a new post | The User is suggested as in the table | [Mention][]; observed |
+| ROLE-16.2 | Happy path, negative | In the UI, at **all** and **team**: in a new post, type `@` and the start that the user names of a mate and of another User share | The User is suggested as in the table | [Mention][]; observed |
 
 **Boundaries:** the target in both teams.
 

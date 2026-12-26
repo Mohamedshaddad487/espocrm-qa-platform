@@ -32,7 +32,20 @@ async function openPostForm(page: Page) {
 }
 
 test.describe('the special permissions in the UI', { tag: '@critical' }, () => {
-  for (const { level, role } of shown('assignment')) {
+  test('ROLE-12.5: the form has no input for Assigned User at no', async ({ scene, admin, pageAs, uniqueName }) => {
+    const actor = await scene.actAs('assignsNoOne');
+    const data = { name: uniqueName('ROLE-12'), assignedUserId: actor.user.id };
+    const { id } = await createRecord(admin, 'Account', data);
+    const page = await pageAs(actor.user);
+    const accountPage = new AccountPage(page);
+    await page.goto(`/#Account/edit/${id}`);
+    await expect(accountPage.input('name')).toHaveValue(data.name);
+
+    await expect(accountPage.field('assignedUser')).toContainText(actor.user.name);
+    await expect(accountPage.field('assignedUser').locator('input')).toHaveCount(0);
+  });
+
+  for (const { level, role } of shown('assignment').filter(({ level }) => level !== 'no')) {
     test(`ROLE-12.5: the Users that the form offers for Assigned User at ${level}`, async ({
       scene,
       admin,
@@ -46,20 +59,12 @@ test.describe('the special permissions in the UI', { tag: '@critical' }, () => {
       const accountPage = new AccountPage(page);
       await page.goto(`/#Account/edit/${id}`);
       await expect(accountPage.input('name')).toHaveValue(data.name);
-      const field = accountPage.field('assignedUser');
-
-      if (level === 'no') {
-        await expect(field).toContainText(actor.user.name);
-        await expect(field.locator('input')).toHaveCount(0);
-        return;
-      }
-      for (const target of targets) {
-        const { name } = scene.user(target, actor);
-        await search(page, '.field[data-name="assignedUser"] input:not([type="hidden"])', name);
-        await expect(page.locator('.autocomplete-suggestion:visible').filter({ hasText: name })).toHaveCount(
-          permits(level, target) ? 1 : 0,
-        );
-      }
+      // One search that both match: once the mate is there, the list is drawn.
+      await search(page, '.field[data-name="assignedUser"] input:not([type="hidden"])', scene.tag);
+      const suggestion = (target: 'mate' | 'other') =>
+        page.locator('.autocomplete-suggestion:visible').filter({ hasText: scene.user(target, actor).name });
+      await expect(suggestion('mate')).toHaveCount(1);
+      await expect(suggestion('other')).toHaveCount(permits(level, 'other') ? 1 : 0);
     });
   }
 
@@ -78,6 +83,8 @@ test.describe('the special permissions in the UI', { tag: '@critical' }, () => {
         const userPage = new UserPage(page);
         await userPage.goto(user.id);
         await expect(userPage.field('userName')).toContainText(user.userName);
+        // The panel is on the page, hidden or not, so its state is set once it is there.
+        await expect(page.locator('.panel[data-name="stream"]')).toHaveCount(1);
         await expect(page.locator('.panel[data-name="stream"]')).toBeVisible({ visible: permits(level, target) });
       }
 
@@ -117,11 +124,12 @@ test.describe('the special permissions in the UI', { tag: '@critical' }, () => {
       await openPostForm(page);
       const suggestions = page.locator('.textcomplete-dropdown:visible, .autocomplete-suggestions:visible');
 
-      for (const target of targets) {
-        const { userName } = scene.user(target, actor);
-        await search(page, '.modal textarea[data-name="post"]', `@${userName}`);
-        await expect(suggestions.getByText(`@${userName}`)).toHaveCount(permits(level, target) ? 1 : 0);
-      }
+      // One search that both match: once the mate is there, the list is drawn.
+      await search(page, '.modal textarea[data-name="post"]', `@${scene.tag}`);
+      const suggestion = (target: 'mate' | 'other') =>
+        suggestions.getByText(`@${scene.user(target, actor).userName}`, { exact: true });
+      await expect(suggestion('mate')).toHaveCount(1);
+      await expect(suggestion('other')).toHaveCount(permits(level, 'other') ? 1 : 0);
     });
   }
 
