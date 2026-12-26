@@ -9,7 +9,7 @@ import {
   type Level,
   type Ownership,
 } from '../../src/access-levels';
-import { createRecord } from '../../src/api';
+import { createRecord, type EspoRecord } from '../../src/api';
 import type { TestUser } from '../../src/builders';
 import { extraRoleId, type ExtraRole } from '../../src/extra-roles';
 import { expect, test as base } from '../../src/fixtures';
@@ -55,6 +55,19 @@ const readRoles: Record<Level, ExtraRole> = {
   no: 'accountUnreadable',
 };
 
+/** An allowed edit is saved. A refused one leaves every field as it was. The reader sees the record. */
+async function expectEdit(reader: APIRequestContext, path: string, before: EspoRecord, data: Record<string, unknown>, saved: boolean) {
+  const after = await read(reader, path);
+  if (saved) expect(after).toMatchObject(data);
+  else expect(after).toEqual(before);
+}
+
+/** After an allowed deletion a regular User gets 404. After a refused one the record is as before. */
+async function expectDelete(user: APIRequestContext, path: string, before: EspoRecord, deleted: boolean) {
+  if (deleted) await expect(await user.get(path)).toHaveStatus(404);
+  else expect(await read(user, path)).toEqual(before);
+}
+
 test.describe('ROLE-05: read level by ownership', () => {
   for (const level of levels) {
     test(`ROLE-05.1: read ${level}: ${row(level, accountOwnerships)}`, async ({ member, createRecord, shared, api }) => {
@@ -83,35 +96,31 @@ test.describe('ROLE-05: edit, delete and stream level by ownership', () => {
       member,
       createRecord,
       shared,
-      api,
       uniqueName,
     }) => {
       const actor = await member(role);
       for (const ownership of accountOwnerships) {
-        const allowed = reaches[level][ownership];
         const { id } = await createRecord('Account', accountData(ownership, actor.user.id, shared));
-        const before = await read(actor.api, `Account/${id}`);
+        const path = `Account/${id}`;
+        const before = await read(actor.api, path);
         const data = { description: uniqueName('ROLE-05') };
 
-        await expect(await actor.api.put(`Account/${id}`, { data }), ownership).toHaveStatus(status(allowed));
-        const after = await read(api, `Account/${id}`);
-        if (allowed) expect(after).toMatchObject(data);
-        else expect(await read(actor.api, `Account/${id}`)).toEqual(before);
+        await expect(await actor.api.put(path, { data }), ownership).toHaveStatus(status(reaches[level][ownership]));
+        await expectEdit(actor.api, path, before, data, reaches[level][ownership]);
       }
     });
   }
 
   for (const { level, role } of byLevel('delete')) {
-    test(`ROLE-05.3: delete ${level}: ${row(level, accountOwnerships)}`, async ({ member, createRecord, shared, api }) => {
+    test(`ROLE-05.3: delete ${level}: ${row(level, accountOwnerships)}`, async ({ member, createRecord, shared }) => {
       const actor = await member(role);
       for (const ownership of accountOwnerships) {
-        const allowed = reaches[level][ownership];
         const { id } = await createRecord('Account', accountData(ownership, actor.user.id, shared));
-        const before = await read(actor.api, `Account/${id}`);
+        const path = `Account/${id}`;
+        const before = await read(actor.api, path);
 
-        await expect(await actor.api.delete(`Account/${id}`), ownership).toHaveStatus(status(allowed));
-        if (allowed) await expect(await api.get(`Account/${id}`)).toHaveStatus(404);
-        else expect(await read(actor.api, `Account/${id}`)).toEqual(before);
+        await expect(await actor.api.delete(path), ownership).toHaveStatus(status(reaches[level][ownership]));
+        await expectDelete(actor.api, path, before, reaches[level][ownership]);
       }
     });
   }
@@ -184,36 +193,49 @@ for (const type of categoryTypes) {
       });
     }
 
-    for (const action of ['edit', 'delete'] as const) {
-      const caseId = action === 'edit' ? 'ROLE-11.2' : 'ROLE-11.3';
-      for (const role of categoryActRoles) {
-        const level = categoryActionLevels[role][action];
-        test(`${caseId}: ${type} ${action} ${level}: ${row(level, categoryOwnerships)}`, async ({
-          member,
-          admin,
-          shared,
-          uniqueName,
-        }) => {
-          const actor = await member(role);
-          const teams = { team: shared.teamAId, other: shared.teamBId };
-          for (const ownership of categoryOwnerships) {
-            const allowed = reaches[level][ownership];
-            const { id, name } = await createCategory(admin, type, uniqueName('ROLE-11'), teams[ownership]);
-            const before = await read(actor.api, `${type}/${id}`);
-            const data = { description: uniqueName('ROLE-11') };
+    for (const role of categoryActRoles) {
+      const level = categoryActionLevels[role].edit;
 
-            const response =
-              action === 'edit'
-                ? await actor.api.put(`${type}/${id}`, { data })
-                : await actor.api.delete(`${type}/${id}`);
+      test(`ROLE-11.2: ${type} edit ${level}: ${row(level, categoryOwnerships)}`, async ({
+        member,
+        admin,
+        shared,
+        uniqueName,
+      }) => {
+        const actor = await member(role);
+        const teams = { team: shared.teamAId, other: shared.teamBId };
+        for (const ownership of categoryOwnerships) {
+          const { id } = await createCategory(admin, type, uniqueName('ROLE-11'), teams[ownership]);
+          const path = `${type}/${id}`;
+          const before = await read(actor.api, path);
+          const data = { description: uniqueName('ROLE-11') };
 
-            await expect(response, ownership).toHaveStatus(status(allowed));
-            if (!allowed) expect(await read(actor.api, `${type}/${id}`)).toEqual(before);
-            else if (action === 'edit') expect(await read(admin, `${type}/${id}`)).toMatchObject(data);
-            else expect(await named(admin, type, name)).toHaveLength(0);
-          }
-        });
-      }
+          await expect(await actor.api.put(path, { data }), ownership).toHaveStatus(status(reaches[level][ownership]));
+          await expectEdit(actor.api, path, before, data, reaches[level][ownership]);
+        }
+      });
+    }
+
+    for (const role of categoryActRoles) {
+      const level = categoryActionLevels[role].delete;
+
+      test(`ROLE-11.3: ${type} delete ${level}: ${row(level, categoryOwnerships)}`, async ({
+        member,
+        admin,
+        shared,
+        uniqueName,
+      }) => {
+        const actor = await member(role);
+        const teams = { team: shared.teamAId, other: shared.teamBId };
+        for (const ownership of categoryOwnerships) {
+          const { id } = await createCategory(admin, type, uniqueName('ROLE-11'), teams[ownership]);
+          const path = `${type}/${id}`;
+          const before = await read(actor.api, path);
+
+          await expect(await actor.api.delete(path), ownership).toHaveStatus(status(reaches[level][ownership]));
+          await expectDelete(actor.api, path, before, reaches[level][ownership]);
+        }
+      });
     }
 
     for (const { role, allowed } of [
